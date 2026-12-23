@@ -1,0 +1,69 @@
+name: Google Cloud through Keycard
+description: >
+  Signs gcloud (and, optionally, Docker) in to Google Cloud as the cloud-run-deployer
+  service account, with no stored key. The job's GitHub OIDC token is exchanged with
+  Keycard's markets zone for a token addressed to the Google Cloud Run resource; Google's
+  workload identity federation trusts that zone and swaps it for the service account.
+  The job needs `id-token: write`, and only jobs on main get the Keycard token.
+
+inputs:
+  keycard-issuer:
+    description: The Keycard markets zone's URL (repository variable KEYCARD_ISSUER).
+    required: true
+  keycard-client-id:
+    description: FX Aggregator Release's GitHub client ID (repository variable KEYCARD_RELEASE_CLIENT_ID).
+    required: true
+  workload-identity-provider:
+    description: Full name of Google's workload identity provider for the zone (GCP_WORKLOAD_IDENTITY_PROVIDER).
+    required: true
+  service-account:
+    description: Email of the service account to act as (GCP_SERVICE_ACCOUNT).
+    required: true
+  registry:
+    description: Artifact Registry host to log Docker in to, such as us-west1-docker.pkg.dev. Leave empty to skip.
+    required: false
+    default: ""
+
+runs:
+  using: composite
+  steps:
+    - name: Get a token for Google from Keycard
+      uses: keycardai/gha-keycard-auth@5053f8c1441572d0d4e0f50b05621e7f78a4f2f9 # v0.5.4
+      with:
+        zone-url: ${{ inputs.keycard-issuer }}
+        client-id: ${{ inputs.keycard-client-id }}
+        credentials: |
+          - resource: urn:lyman-thorndike:markets:resource:google:cloud-run
+            type: env
+            env-name: KEYCARD_GOOGLE_TOKEN
+
+    - uses: google-github-actions/setup-gcloud@e427ad8a34f8676edf47cf7d7925499adf3eb74f # v2.2.1
+
+    - name: Exchange it for the service account
+      shell: bash
+      env:
+        PROVIDER: ${{ inputs.workload-identity-provider }}
+        SERVICE_ACCOUNT: ${{ inputs.service-account }}
+      run: |
+        set -euo pipefail
+        token_file="$RUNNER_TEMP/keycard-google.jwt"
+        creds_file="$RUNNER_TEMP/google-credentials.json"
+        umask 077
+        printf '%s' "$KEYCARD_GOOGLE_TOKEN" > "$token_file"
+        gcloud iam workload-identity-pools create-cred-config "$PROVIDER" \
+          --service-account="$SERVICE_ACCOUNT" \
+          --credential-source-file="$token_file" \
+          --output-file="$creds_file"
+        gcloud auth login --cred-file="$creds_file" --quiet
+        echo "GOOGLE_APPLICATION_CREDENTIALS=$creds_file" >> "$GITHUB_ENV"
+
+    - name: Log Docker in to Artifact Registry
+      if: inputs.registry != ''
+      shell: bash
+      env:
+        REGISTRY: ${{ inputs.registry }}
+      run: |
+        set -euo pipefail
+        access_token="$(gcloud auth print-access-token)"
+        echo "::add-mask::$access_token"
+        printf '%s' "$access_token" | docker login "https://$REGISTRY" -u oauth2accesstoken --password-stdin

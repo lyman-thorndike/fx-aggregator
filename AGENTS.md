@@ -82,9 +82,12 @@ attestation were made by `publish.yml` on `main`, and deploys that digest to Clo
 It deploys only by digest, never by tag. Publishing and deploying are separate from CI on
 purpose: CI never pushes, and only signed images from `main` reach Cloud Run.
 
-Publish and deploy get Google credentials from Keycard (`urn:shortrib-io:resource:google:deploy`)
-and do nothing until the repository variables `GCP_PROJECT_ID`, `GCP_REGION`,
-`KEYCARD_ISSUER` and `KEYCARD_CLIENT_ID` are set. Don't add long-lived keys or secrets.
+Publish and deploy sign in to Google as `cloud-run-deployer` through
+`.github/actions/google-auth`: a token from Keycard's markets zone (application FX Aggregator
+Release, jobs on `main` only), which Google's workload identity federation swaps for the service
+account (see `infra/`). They do nothing until the repository variables `GCP_PROJECT_ID`,
+`GCP_REGION`, `GCP_WORKLOAD_IDENTITY_PROVIDER`, `GCP_SERVICE_ACCOUNT`, `KEYCARD_ISSUER` and
+`KEYCARD_RELEASE_CLIENT_ID` are set. Don't add long-lived keys or secrets.
 Both workflows grant no permissions by default; each job asks for only what it uses.
 
 Pin every action to a full commit SHA, with its version in a comment
