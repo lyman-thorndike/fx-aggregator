@@ -1,6 +1,8 @@
 name: ci
 
-# Proves a change is sound. Never pushes or deploys anything; publish.yml and deploy.yml do that.
+# Proves a change is sound. Nothing here reaches Artifact Registry or Cloud Run; publish.yml
+# and deploy.yml do that. The image CI builds is temporary: it goes to ttl.sh under a
+# random name, expires after an hour, and later jobs pull it by digest.
 on:
   push:
     branches: [main]
@@ -19,25 +21,61 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - run: ./gradlew build
 
-  # Builds the native image for Cloud Run's platform and scans it, without pushing.
-  container:
+  # Builds the native image for Cloud Run's platform and pushes it to ttl.sh.
+  # ttl.sh is public and anyone can push to any name there, so the name is random and
+  # everything downstream uses the digest this job reports, never the tag.
+  image:
     runs-on: ubuntu-latest
+    outputs:
+      ref: ${{ steps.ref.outputs.ref }}
     steps:
       - uses: actions/checkout@v4
+      - name: Choose a temporary image name
+        id: name
+        run: echo "image=ttl.sh/$(cat /proc/sys/kernel/random/uuid):1h" >> "$GITHUB_OUTPUT"
       - uses: docker/setup-buildx-action@v3
-      - uses: docker/build-push-action@v6
+      - id: build
+        uses: docker/build-push-action@v6
         with:
           context: .
           file: Containerfile
           platforms: linux/amd64
-          tags: fx-aggregator:ci
-          load: true
+          tags: ${{ steps.name.outputs.image }}
+          push: true
+          provenance: false
           cache-from: type=gha
           cache-to: type=gha,mode=max
+      - id: ref
+        env:
+          IMAGE: ${{ steps.name.outputs.image }}
+          DIGEST: ${{ steps.build.outputs.digest }}
+        run: echo "ref=${IMAGE%:*}@${DIGEST}" >> "$GITHUB_OUTPUT"
+
+  scan:
+    needs: image
+    runs-on: ubuntu-latest
+    steps:
       - name: Scan for vulnerabilities
         uses: anchore/scan-action@v6
         with:
-          image: fx-aggregator:ci
+          image: ${{ needs.image.outputs.ref }}
           severity-cutoff: critical
           fail-build: true
           output-format: table
+
+  # Starts the image the way Cloud Run would (its PORT, 512 MiB) and checks it is healthy.
+  smoke:
+    needs: image
+    runs-on: ubuntu-latest
+    steps:
+      - name: Start the image and check health
+        env:
+          REF: ${{ needs.image.outputs.ref }}
+        run: |
+          docker run -d --name fxa -p 8080:8081 -e PORT=8081 --memory 512m "$REF"
+          for _ in $(seq 1 30); do
+            if curl -sf localhost:8080/actuator/health/readiness; then echo; exit 0; fi
+            sleep 1
+          done
+          docker logs fxa
+          exit 1

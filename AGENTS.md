@@ -69,8 +69,10 @@ about four minutes. Full x86 emulation under QEMU crashes the JVM.
 Three workflows, kept separate on purpose:
 
 - `ci.yml` runs on every pull request and push to `main`: `./gradlew build`, then the
-  image build and a vulnerability scan that fails on critical findings. It never pushes
-  or deploys.
+  image build. The image is temporary: it goes to ttl.sh under a random name with a
+  one-hour expiry, and separate jobs pull it by digest to scan it (failing on critical
+  findings) and to start it and check its health. Use ttl.sh for any temporary image in
+  CI or CD, always pulled by digest; it never reaches Artifact Registry or Cloud Run.
 - `publish.yml` runs on `main`: builds the image, pushes it to Artifact Registry with
   BuildKit provenance and an SBOM attached, signs the digest with cosign (keyless, as
   this workflow's GitHub identity) and attaches the SBOM as a signed attestation.
