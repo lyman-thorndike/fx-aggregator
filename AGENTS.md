@@ -74,7 +74,8 @@ ttl.sh for any temporary image in CI or CD, always pulled by digest; it never re
 Artifact Registry or Cloud Run. A new push to a pull request cancels its older runs.
 
 Pin every action to a full commit SHA, with its version in a comment
-(`uses: actions/checkout@<sha> # v4.4.0`). Dependabot keeps the pins current.
+(`uses: actions/checkout@<sha> # v4.4.0`). Dependabot keeps the pins current, along with
+the Gradle plugins and the `Containerfile`'s base image digests.
 
 ## Hosting
 
