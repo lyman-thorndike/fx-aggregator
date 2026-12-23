@@ -1,8 +1,14 @@
 name: ci
+
+# Proves a change is sound. Never pushes or deploys anything; publish.yml and deploy.yml do that.
 on:
   push:
     branches: [main]
   pull_request:
+
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -13,8 +19,7 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - run: ./gradlew build
 
-  # Builds the native image for Cloud Run's platform. Pushing and deploying come later,
-  # once Artifact Registry and the Keycard deploy tier are set up in secrets-platform.
+  # Builds the native image for Cloud Run's platform and scans it, without pushing.
   container:
     runs-on: ubuntu-latest
     steps:
@@ -25,6 +30,14 @@ jobs:
           context: .
           file: Containerfile
           platforms: linux/amd64
-          push: false
+          tags: fx-aggregator:ci
+          load: true
           cache-from: type=gha
           cache-to: type=gha,mode=max
+      - name: Scan for vulnerabilities
+        uses: anchore/scan-action@v6
+        with:
+          image: fx-aggregator:ci
+          severity-cutoff: critical
+          fail-build: true
+          output-format: table

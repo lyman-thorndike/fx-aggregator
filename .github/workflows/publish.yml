@@ -1,0 +1,100 @@
+name: publish
+
+# Builds the image from main, pushes it to Artifact Registry and makes it verifiable:
+# BuildKit provenance (SLSA, mode=max) and an SPDX SBOM attached to the image, a keyless
+# cosign signature on the digest, and the SBOM as a signed cosign attestation. Signatures
+# use this workflow's GitHub identity through Sigstore; there are no signing keys.
+# deploy.yml picks up the digest this run publishes.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write # Keycard token exchange and Sigstore keyless signing
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+env:
+  REGISTRY: ${{ vars.GCP_REGION }}-docker.pkg.dev
+  IMAGE: ${{ vars.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/demo-apps/fx-aggregator
+
+jobs:
+  publish:
+    # Does nothing until the demo-apps project exists and the repository variables are set.
+    if: vars.GCP_PROJECT_ID != ''
+    runs-on: ubuntu-latest
+    outputs:
+      digest: ${{ steps.build.outputs.digest }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Get a Google access token from Keycard
+        uses: keycardai/gha-keycard-auth@v0
+        with:
+          zone-url: ${{ vars.KEYCARD_ISSUER }}
+          client-id: ${{ vars.KEYCARD_CLIENT_ID }}
+          credentials: |
+            - resource: urn:shortrib-io:resource:google:deploy
+              type: env
+              env-name: GOOGLE_OAUTH_ACCESS_TOKEN
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: oauth2accesstoken
+          password: ${{ env.GOOGLE_OAUTH_ACCESS_TOKEN }}
+
+      - uses: docker/setup-buildx-action@v3
+
+      - id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.IMAGE }}
+          tags: |
+            type=sha,format=long
+            type=raw,value=main
+
+      - id: build
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: Containerfile
+          platforms: linux/amd64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          provenance: mode=max
+          sbom: true
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - uses: sigstore/cosign-installer@v3
+
+      - name: Sign the image
+        run: cosign sign --yes "${IMAGE}@${{ steps.build.outputs.digest }}"
+
+      - name: Generate the SBOM
+        uses: anchore/sbom-action@v0
+        with:
+          image: ${{ env.IMAGE }}@${{ steps.build.outputs.digest }}
+          format: spdx-json
+          output-file: sbom.spdx.json
+          upload-artifact: false
+
+      - name: Attest the SBOM
+        run: >
+          cosign attest --yes --type spdxjson --predicate sbom.spdx.json
+          "${IMAGE}@${{ steps.build.outputs.digest }}"
+
+      # deploy.yml reads this to know exactly which image to deploy.
+      - name: Record the digest
+        run: echo "${IMAGE}@${{ steps.build.outputs.digest }}" > image-ref.txt
+      - uses: actions/upload-artifact@v4
+        with:
+          name: image-ref
+          path: image-ref.txt
+          retention-days: 7

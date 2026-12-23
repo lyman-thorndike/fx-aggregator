@@ -60,6 +60,24 @@ non-root user. Base images are pinned by digest; update the digest, not just the
 Cloud Run runs `linux/amd64`, so build for that platform. On an ARM Mac, emulated amd64
 builds of the native image are unreliable; let CI build it.
 
+## Pipeline
+
+Three workflows, kept separate on purpose:
+
+- `ci.yml` runs on every pull request and push to `main`: `./gradlew build`, then the
+  image build and a vulnerability scan that fails on critical findings. It never pushes
+  or deploys.
+- `publish.yml` runs on `main`: builds the image, pushes it to Artifact Registry with
+  BuildKit provenance and an SBOM attached, signs the digest with cosign (keyless, as
+  this workflow's GitHub identity) and attaches the SBOM as a signed attestation.
+- `deploy.yml` runs after a successful publish: it verifies the signature and the SBOM
+  attestation were made by `publish.yml` on `main`, then deploys that digest to Cloud Run.
+  It deploys only by digest, never by tag.
+
+Publish and deploy get Google credentials from Keycard (`urn:shortrib-io:resource:google:deploy`)
+and do nothing until the repository variables `GCP_PROJECT_ID`, `GCP_REGION`,
+`KEYCARD_ISSUER` and `KEYCARD_CLIENT_ID` are set. Don't add long-lived keys or secrets.
+
 ## Hosting
 
 The service runs on Google Cloud Run, sized and configured to stay inside the free tier.
