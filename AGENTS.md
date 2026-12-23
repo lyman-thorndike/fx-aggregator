@@ -64,6 +64,18 @@ Cloud Run runs `linux/amd64`, so build for that platform. On an ARM Mac, build i
 VM that runs amd64 through Rosetta (Colima with `vmType: vz` and `rosetta: true`); it takes
 about four minutes. Full x86 emulation under QEMU crashes the JVM.
 
+## Pipeline
+
+`ci.yml` runs on every pull request and push to `main`. Each step runs only if the one
+before it passed: `./gradlew build`, then the image build. The image is temporary: it goes
+to ttl.sh under a random name with a one-hour expiry, and separate jobs pull it by digest
+to scan it (failing on critical findings) and to start it and check its health. Use
+ttl.sh for any temporary image in CI or CD, always pulled by digest; it never reaches
+Artifact Registry or Cloud Run. A new push to a pull request cancels its older runs.
+
+Pin every action to a full commit SHA, with its version in a comment
+(`uses: actions/checkout@<sha> # v4.4.0`). Dependabot keeps the pins current.
+
 ## Hosting
 
 The service runs on Google Cloud Run, sized and configured to stay inside the free tier.
