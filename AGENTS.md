@@ -60,8 +60,9 @@ distroless `static-debian13` image that runs as a non-root user. The final image
 C library, OpenSSL or shell, which is why its vulnerability scan is clean; keep it that
 way. Don't add dependencies that need glibc or other native libraries at runtime.
 Base images are pinned by digest; update the digest, not just the tag.
-Cloud Run runs `linux/amd64`, so build for that platform. On an ARM Mac, emulated amd64
-builds of the native image are unreliable; let CI build it.
+Cloud Run runs `linux/amd64`, so build for that platform. On an ARM Mac, build in an ARM
+VM that runs amd64 through Rosetta (Colima with `vmType: vz` and `rosetta: true`); it takes
+about four minutes. Full x86 emulation under QEMU crashes the JVM.
 
 ## Pipeline
 
