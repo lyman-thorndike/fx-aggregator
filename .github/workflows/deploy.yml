@@ -1,0 +1,88 @@
+name: deploy
+
+# Continuous delivery: after publish.yml succeeds on main, verify the image it published
+# and roll it out to Cloud Run by digest. The image must carry a signature and a signed
+# SBOM made by publish.yml on main; anything else is refused.
+on:
+  workflow_run:
+    workflows: [publish]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      image:
+        description: Image to deploy, by digest (<registry>/<path>@sha256:...)
+        required: true
+
+# Nothing by default; the job asks for what it uses.
+permissions: {}
+
+concurrency:
+  group: deploy
+  cancel-in-progress: false
+
+env:
+  SIGNER: https://github.com/${{ github.repository }}/.github/workflows/publish.yml@refs/heads/main
+  OIDC_ISSUER: https://token.actions.githubusercontent.com
+
+jobs:
+  deploy:
+    if: >
+      vars.GCP_PROJECT_ID != '' &&
+      (github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success')
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read   # download the image reference from the publish run
+      id-token: write # Keycard token exchange
+    steps:
+      - name: Get the image published by the triggering run
+        if: github.event_name == 'workflow_run'
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: image-ref
+          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+
+      - name: Choose the image
+        env:
+          INPUT_IMAGE: ${{ inputs.image }}
+        run: |
+          if [ -n "$INPUT_IMAGE" ]; then ref="$INPUT_IMAGE"; else ref="$(cat image-ref.txt)"; fi
+          case "$ref" in
+            *@sha256:*) ;;
+            *) echo "::error::Deploy by digest only, got: $ref"; exit 1 ;;
+          esac
+          echo "IMAGE_REF=$ref" >> "$GITHUB_ENV"
+
+      - name: Get a Google access token from Keycard
+        uses: keycardai/gha-keycard-auth@5053f8c1441572d0d4e0f50b05621e7f78a4f2f9 # v0.5.4
+        with:
+          zone-url: ${{ vars.KEYCARD_ISSUER }}
+          client-id: ${{ vars.KEYCARD_CLIENT_ID }}
+          credentials: |
+            - resource: urn:shortrib-io:resource:google:deploy
+              type: env
+              env-name: GOOGLE_OAUTH_ACCESS_TOKEN
+
+      - uses: sigstore/cosign-installer@7e8b541eb2e61bf99390e1afd4be13a184e9ebc5 # v3.10.1
+
+      - name: Verify the signature and SBOM attestation
+        run: |
+          echo "$GOOGLE_OAUTH_ACCESS_TOKEN" | cosign login "${IMAGE_REF%%/*}" -u oauth2accesstoken --password-stdin
+          cosign verify "$IMAGE_REF" \
+            --certificate-identity "$SIGNER" --certificate-oidc-issuer "$OIDC_ISSUER" > /dev/null
+          cosign verify-attestation "$IMAGE_REF" --type spdxjson \
+            --certificate-identity "$SIGNER" --certificate-oidc-issuer "$OIDC_ISSUER" > /dev/null
+          echo "Verified $IMAGE_REF"
+
+      - uses: google-github-actions/setup-gcloud@e427ad8a34f8676edf47cf7d7925499adf3eb74f # v2.2.1
+
+      - name: Deploy to Cloud Run
+        env:
+          CLOUDSDK_AUTH_ACCESS_TOKEN: ${{ env.GOOGLE_OAUTH_ACCESS_TOKEN }}
+        run: >
+          gcloud run deploy fx-aggregator
+          --image "$IMAGE_REF"
+          --project "${{ vars.GCP_PROJECT_ID }}"
+          --region "${{ vars.GCP_REGION }}"
+          --quiet
