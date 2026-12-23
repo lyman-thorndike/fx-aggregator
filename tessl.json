@@ -1,0 +1,8 @@
+{
+  "name": "lyman-thorndike-etrading/fx-aggregator",
+  "mode": "managed",
+  "agents": [
+    "codex"
+  ],
+  "dependencies": {}
+}

@@ -1,0 +1,122 @@
+# AGENTS.md
+
+Guidance for coding agents and people working in `fx-aggregator`.
+
+## What this is
+
+The FX aggregator takes price streams from the desk's external liquidity providers (LPs),
+combines them into one book per currency pair, and routes orders to the best available
+prices. It also keeps a scorecard for each provider: how often its prices fill, how often
+it rejects, and how long it holds an order before deciding.
+
+This service is a demo. There are no real liquidity providers and no real orders.
+Every flow is mocked inside the service: the providers, their price streams, last look,
+fills and rejects. It doesn't call eBroker, `market-data`, `order-router` or any other
+service. Nothing in its API or on screen says the data is mocked: like Trader UI, it
+should look and behave like the real thing in a demo. Say so in code comments, tests and
+tickets instead.
+
+Work is tracked in the Jira project **FXA**. Each ticket says what is mocked and how.
+
+The domain is explained in `.agents/skills/fx-aggregation/SKILL.md`. Read it before
+working on pricing, the book, routing or scorecards.
+
+## Stack
+
+- Java 21, Spring Boot 4.2 and Gradle (Kotlin DSL, through the wrapper in `gradlew`).
+  The build compiles with `--release 21` rather than a Gradle toolchain, so any JDK 21 or
+  newer can run it. Don't add a toolchain block.
+- `spring-boot-starter-webmvc` and `spring-boot-starter-actuator`. No database: all state
+  is in memory.
+- Prices reach clients as a JSON API plus a server-sent events (SSE) stream.
+- The deployable artifact is a GraalVM native image in a distroless container. Native
+  start-up is what makes scale-to-zero hosting usable, so keep the build native-friendly:
+  no runtime classpath scanning tricks, reflection only where Spring's AOT processing
+  covers it, and no libraries that don't support native images.
+
+## Development environment
+
+No JDK is installed system-wide, on purpose. The JDK comes from the Nix dev shell in
+`flake.nix`, which direnv loads through `.envrc` when you enter the directory (run
+`direnv allow` once). Without direnv, prefix commands with `nix develop -c`.
+Don't install a JDK any other way, and don't let Gradle download toolchains.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `./gradlew build` | Compile, run every test and build the jar. Must pass before you open a PR. |
+| `./gradlew bootRun` | Run the service locally on port 8080, or on `$PORT` if set |
+| `./gradlew nativeCompile` | Build the native executable (needs GraalVM 25; normally done in the container build) |
+| `docker build -f Containerfile --platform linux/amd64 .` | Build the deployable image. Slow; CI does it on every PR. |
+
+When you add a command, add it to this table in the same PR.
+
+## Container
+
+`Containerfile` builds the image in two stages: GraalVM 25 compiles the native executable,
+and only that executable is copied into a distroless `base-debian13` image that runs as a
+non-root user. Base images are pinned by digest; update the digest, not just the tag.
+Cloud Run runs `linux/amd64`, so build for that platform. On an ARM Mac, emulated amd64
+builds of the native image are unreliable; let CI build it.
+
+## Hosting
+
+The service runs on Google Cloud Run, sized and configured to stay inside the free tier.
+These settings are requirements, not suggestions:
+
+- Minimum instances 0. The service scales to zero when nobody is using it.
+- CPU is allocated only while a request is being served. Don't rely on background
+  threads doing work between requests: they are frozen while the instance is idle.
+- One small instance size (1 vCPU, 512 MiB or less). Don't raise it to fix a
+  performance problem without a ticket that says so.
+- No load balancer, no database, no other paid Google services.
+
+## Rules
+
+### Mocked flows
+- Make no outbound network calls. No HTTP clients, sockets or SDKs that reach anything
+  outside the process.
+- Keep the mock providers and their behaviour in the `com.lymanthorndike.fxaggregator.mock`
+  package, behind interfaces the rest of the service uses (for example
+  `LiquidityProvider`). Aggregation, routing and scorecards must not know they're
+  talking to mocks, so a real feed could replace one later.
+- Compute mock prices from the clock and a fixed seed when they're asked for, not from a
+  background thread that ticks. The instance may have been idle, or just started, and the
+  prices must still be right and continuous.
+- Start from the same state every time: the same providers, pairs and seed. A restart
+  shouldn't change what a demo shows.
+- Every SSE stream ends after at most 15 minutes, and the client reconnects. A forgotten
+  browser tab must not keep an instance billed all day.
+
+### Data that looks real
+- Use real currency pairs (EUR/USD, USD/JPY, GBP/USD, AUD/USD, USD/CHF, USD/CAD,
+  EUR/GBP and so on) at believable price levels.
+- Quote prices to the pair's convention: 5 decimal places for most pairs, 3 for JPY
+  pairs. Spreads and sizes should be what a major-pair desk would expect.
+- Provider names are fictional. Never use the name of a real bank, ECN or trading
+  platform.
+- References look like production ones, for example `FXA-ORD-000123`. Never use
+  `SIM`, `TEST`, `MOCK`, `DEMO` or placeholder text in anything a client of the API sees.
+
+### Code and tests
+- Keep domain logic in plain Java classes with no Spring dependency, and unit-test them:
+  book building, best-price selection, order splitting, scorecard maths.
+- Name packages after domain concepts (`book`, `routing`, `scorecard`, `mock`), not
+  after layers.
+- Use `BigDecimal` for prices and amounts. Never use `double` for money.
+- Tests that depend on time use an injected `Clock`, never the system clock.
+
+## Pull requests
+
+- One FXA ticket per pull request. Start the title with the ticket key, for example
+  `FXA-1: Stream prices from mock liquidity providers`.
+- Keep pull requests small enough to review in one sitting. If a ticket grows, split it.
+- Describe what changed and how it was tested. For API changes, include an example
+  request and response.
+- CI must pass.
+- Don't merge your own pull request.
+
+## Skills
+
+Agent skills live in `.agents/skills/`. Start with `fx-aggregation`.
