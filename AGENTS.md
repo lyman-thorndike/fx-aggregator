@@ -54,9 +54,12 @@ When you add a command, add it to this table in the same PR.
 
 ## Container
 
-`Containerfile` builds the image in two stages: GraalVM 25 compiles the native executable,
-and only that executable is copied into a distroless `base-debian13` image that runs as a
-non-root user. Base images are pinned by digest; update the digest, not just the tag.
+`Containerfile` builds the image in two stages: GraalVM 25 (its `-muslib` image) compiles a
+fully static executable linked against musl, and only that executable is copied into a
+distroless `static-debian13` image that runs as a non-root user. The final image has no
+C library, OpenSSL or shell, which is why its vulnerability scan is clean; keep it that
+way. Don't add dependencies that need glibc or other native libraries at runtime.
+Base images are pinned by digest; update the digest, not just the tag.
 Cloud Run runs `linux/amd64`, so build for that platform. On an ARM Mac, emulated amd64
 builds of the native image are unreliable; let CI build it.
 
