@@ -4,9 +4,12 @@ name: publish
 # BuildKit provenance (SLSA, mode=max) and an SPDX SBOM attached to the image, a keyless
 # cosign signature on the digest, and the SBOM as a signed cosign attestation. Signatures
 # use this workflow's GitHub identity through Sigstore; there are no signing keys.
-# deploy.yml picks up the digest this run publishes.
+# It runs only after CI has passed on main, for the commit CI tested; deploy.yml then picks
+# up the digest this run publishes.
 on:
-  push:
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
     branches: [main]
   workflow_dispatch:
 
@@ -24,13 +27,21 @@ env:
 
 jobs:
   publish:
-    # Does nothing until the demo-apps project exists and the repository variables are set.
-    if: vars.GCP_PROJECT_ID != ''
+    # Does nothing until the demo-apps project exists and the repository variables are set,
+    # and never for a CI run that failed or didn't come from a push to main.
+    if: >
+      vars.GCP_PROJECT_ID != '' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.event == 'push'))
     runs-on: ubuntu-latest
     outputs:
       digest: ${{ steps.build.outputs.digest }}
     steps:
       - uses: actions/checkout@v4
+        with:
+          # The commit CI passed, not whatever main points at now.
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
       - name: Get a Google access token from Keycard
         uses: keycardai/gha-keycard-auth@v0
@@ -55,7 +66,7 @@ jobs:
         with:
           images: ${{ env.IMAGE }}
           tags: |
-            type=sha,format=long
+            type=raw,value=${{ github.event.workflow_run.head_sha || github.sha }}
             type=raw,value=main
 
       - id: build
