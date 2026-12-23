@@ -73,6 +73,20 @@ to scan it (failing on critical findings) and to start it and check its health. 
 ttl.sh for any temporary image in CI or CD, always pulled by digest; it never reaches
 Artifact Registry or Cloud Run. A new push to a pull request cancels its older runs.
 
+When `ci.yml` passes on a push to `main`, `publish.yml` publishes the commit it tested, in
+three jobs that each depend on the last: `build` pushes the image to Artifact Registry
+with BuildKit provenance and an SBOM attached, `sign` signs the digest with cosign
+(keyless, as this workflow's GitHub identity), and `attest` attaches an SPDX SBOM as a
+signed attestation. `deploy.yml` then verifies that the signature and the SBOM
+attestation were made by `publish.yml` on `main`, and deploys that digest to Cloud Run.
+It deploys only by digest, never by tag. Publishing and deploying are separate from CI on
+purpose: CI never pushes, and only signed images from `main` reach Cloud Run.
+
+Publish and deploy get Google credentials from Keycard (`urn:shortrib-io:resource:google:deploy`)
+and do nothing until the repository variables `GCP_PROJECT_ID`, `GCP_REGION`,
+`KEYCARD_ISSUER` and `KEYCARD_CLIENT_ID` are set. Don't add long-lived keys or secrets.
+Both workflows grant no permissions by default; each job asks for only what it uses.
+
 Pin every action to a full commit SHA, with its version in a comment
 (`uses: actions/checkout@<sha> # v4.4.0`). Dependabot keeps the pins current, along with
 the Gradle plugins and the `Containerfile`'s base image digests.
