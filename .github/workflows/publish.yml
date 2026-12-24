@@ -1,0 +1,155 @@
+name: publish
+
+# Publishes the commit CI just passed on main, in three jobs that each depend on the last:
+#   build   pushes the image to Artifact Registry with BuildKit provenance (SLSA, mode=max)
+#           and an SBOM attached
+#   sign    signs the digest with cosign, keyless, as this workflow's GitHub identity
+#   attest  attaches an SPDX SBOM as a signed cosign attestation, then records the digest
+#           for deploy.yml
+# There are no signing keys and no stored secrets. Google credentials come from Keycard's
+# markets zone, which Google trusts through workload identity federation (see infra/), and
+# signatures from Sigstore; both start from GitHub's OIDC token.
+on:
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+# Nothing by default; each job asks for what it uses.
+permissions: {}
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+env:
+  REGISTRY: ${{ vars.GCP_REGION }}-docker.pkg.dev
+  IMAGE: ${{ vars.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/services/fx-aggregator
+
+jobs:
+  build:
+    # Does nothing until infra/ is applied and the repository variables are set,
+    # and never for a CI run that failed or didn't come from a push to main.
+    if: >
+      vars.GCP_PROJECT_ID != '' &&
+      (github.event_name == 'workflow_dispatch' ||
+       (github.event.workflow_run.conclusion == 'success' &&
+        github.event.workflow_run.event == 'push'))
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # Keycard token exchange
+    outputs:
+      digest: ${{ steps.build.outputs.digest }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          # The commit CI passed, not whatever main points at now.
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Sign in to Google Cloud through Keycard
+        uses: ./.github/actions/google-auth
+        with:
+          keycard-issuer: ${{ vars.KEYCARD_ISSUER }}
+          keycard-client-id: ${{ vars.KEYCARD_RELEASE_CLIENT_ID }}
+          workload-identity-provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service-account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+          registry: ${{ env.REGISTRY }}
+
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
+
+      - id: meta
+        uses: docker/metadata-action@c299e40c65443455700f0fdfc63efafe5b349051 # v5.10.0
+        with:
+          images: ${{ env.IMAGE }}
+          tags: |
+            type=raw,value=${{ github.event.workflow_run.head_sha || github.sha }}
+            type=raw,value=main
+
+      - id: build
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
+        with:
+          context: .
+          file: Containerfile
+          platforms: linux/amd64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          provenance: mode=max
+          sbom: true
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  sign:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # Keycard token exchange and Sigstore keyless signing
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Sign in to Google Cloud through Keycard
+        uses: ./.github/actions/google-auth
+        with:
+          keycard-issuer: ${{ vars.KEYCARD_ISSUER }}
+          keycard-client-id: ${{ vars.KEYCARD_RELEASE_CLIENT_ID }}
+          workload-identity-provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service-account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+          registry: ${{ env.REGISTRY }}
+
+      - uses: sigstore/cosign-installer@7e8b541eb2e61bf99390e1afd4be13a184e9ebc5 # v3.10.1
+
+      - name: Sign the image
+        env:
+          DIGEST: ${{ needs.build.outputs.digest }}
+        run: cosign sign --yes "${IMAGE}@${DIGEST}"
+
+  attest:
+    needs: [build, sign]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # Keycard token exchange and Sigstore keyless signing
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+
+      - name: Sign in to Google Cloud through Keycard
+        uses: ./.github/actions/google-auth
+        with:
+          keycard-issuer: ${{ vars.KEYCARD_ISSUER }}
+          keycard-client-id: ${{ vars.KEYCARD_RELEASE_CLIENT_ID }}
+          workload-identity-provider: ${{ vars.GCP_WORKLOAD_IDENTITY_PROVIDER }}
+          service-account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+          registry: ${{ env.REGISTRY }}
+
+      - uses: sigstore/cosign-installer@7e8b541eb2e61bf99390e1afd4be13a184e9ebc5 # v3.10.1
+
+      - name: Generate the SBOM
+        uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          image: ${{ env.IMAGE }}@${{ needs.build.outputs.digest }}
+          format: spdx-json
+          output-file: sbom.spdx.json
+          upload-artifact: false
+
+      - name: Attest the SBOM
+        env:
+          DIGEST: ${{ needs.build.outputs.digest }}
+        run: cosign attest --yes --type spdxjson --predicate sbom.spdx.json "${IMAGE}@${DIGEST}"
+
+      # deploy.yml reads this to know exactly which image to deploy.
+      - name: Record the image reference
+        env:
+          DIGEST: ${{ needs.build.outputs.digest }}
+        run: echo "${IMAGE}@${DIGEST}" > image-ref.txt
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: image-ref
+          path: image-ref.txt
+          retention-days: 7
