@@ -1,0 +1,26 @@
+version: 2
+updates:
+  # Workflows pin actions to commit SHAs; this keeps the SHAs and their version comments current.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
+
+  # Gradle plugins in build.gradle.kts. Most library versions come from the Spring Boot BOM,
+  # so bumping the Spring Boot plugin moves them too.
+  - package-ecosystem: gradle
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      gradle:
+        patterns: ["*"]
+
+  # The digest-pinned GraalVM and distroless base images in Containerfile.
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
