@@ -38,7 +38,7 @@ jobs:
     steps:
       - name: Get the image published by the triggering run
         if: github.event_name == 'workflow_run'
-        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: image-ref
           run-id: ${{ github.event.workflow_run.id }}
@@ -55,7 +55,7 @@ jobs:
           esac
           echo "IMAGE_REF=$ref" >> "$GITHUB_ENV"
 
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Sign in to Google Cloud through Keycard
         uses: ./.github/actions/google-auth
@@ -66,7 +66,7 @@ jobs:
           service-account: ${{ vars.GCP_SERVICE_ACCOUNT }}
           registry: ${{ vars.GCP_REGION }}-docker.pkg.dev
 
-      - uses: sigstore/cosign-installer@7e8b541eb2e61bf99390e1afd4be13a184e9ebc5 # v3.10.1
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
 
       - name: Verify the signature and SBOM attestation
         run: |
