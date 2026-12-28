@@ -1,18 +1,23 @@
 name: Google Cloud through Keycard
 description: >
-  Signs gcloud (and, optionally, Docker) in to Google Cloud as the cloud-run-deployer
-  service account, with no stored key. The job's GitHub OIDC token is exchanged with
-  Keycard's markets zone for a token addressed to the Google Cloud Run resource; Google's
-  workload identity federation trusts that zone and swaps it for the service account.
-  The job needs `id-token: write`, and only jobs on main get the Keycard token.
+  Signs gcloud (and, optionally, Docker) in to Google Cloud as a service account, with no
+  stored key, and sets GOOGLE_APPLICATION_CREDENTIALS for Terraform and client libraries.
+  The job's GitHub OIDC token is exchanged with Keycard's markets zone for a token
+  addressed to a Google resource; Google's workload identity federation trusts that zone
+  and swaps it for the service account. The job needs `id-token: write`, and the Keycard
+  application decides which jobs get the token.
 
 inputs:
   keycard-issuer:
     description: The Keycard markets zone's URL (repository variable KEYCARD_ISSUER).
     required: true
   keycard-client-id:
-    description: FX Aggregator Release's GitHub client ID (repository variable KEYCARD_RELEASE_CLIENT_ID).
+    description: The Keycard application's GitHub client ID, such as KEYCARD_RELEASE_CLIENT_ID.
     required: true
+  keycard-resource:
+    description: The Keycard resource to ask for, which is the audience Google's provider accepts.
+    required: false
+    default: urn:lyman-thorndike:markets:resource:google:cloud-run
   workload-identity-provider:
     description: Full name of Google's workload identity provider for the zone (GCP_WORKLOAD_IDENTITY_PROVIDER).
     required: true
@@ -33,7 +38,7 @@ runs:
         zone-url: ${{ inputs.keycard-issuer }}
         client-id: ${{ inputs.keycard-client-id }}
         credentials: |
-          - resource: urn:lyman-thorndike:markets:resource:google:cloud-run
+          - resource: ${{ inputs.keycard-resource }}
             type: env
             env-name: KEYCARD_GOOGLE_TOKEN
 

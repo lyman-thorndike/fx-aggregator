@@ -73,6 +73,9 @@ to scan it (failing on critical findings) and to start it and check its health. 
 ttl.sh for any temporary image in CI or CD, always pulled by digest; it never reaches
 Artifact Registry or Cloud Run. A new push to a pull request cancels its older runs.
 
+`infra.yml` plans `infra/` on pull requests that change it (the plan goes in a comment)
+and applies it on `main`, through Keycard with no Google key. See `infra/README.md`.
+
 Pin every action to a full commit SHA, with its version in a comment
 (`uses: actions/checkout@<sha> # v4.4.0`). Dependabot keeps the pins current, along with
 the Gradle plugins and the `Containerfile`'s base image digests.
