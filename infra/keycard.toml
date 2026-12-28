@@ -1,0 +1,11 @@
+# keycard run in this directory gives Terraform a Google token for your own account,
+# from the markets zone's admin tier (lyman-thorndike/keycard, google.tf).
+[org]
+id = "2mtnijtysed268pqj8v2hg5dg4"
+
+[zone]
+id = "jqp41bege1awcemf8tlvo5o97c"
+
+[[credentials.default]]
+env_var  = "GOOGLE_OAUTH_ACCESS_TOKEN"
+resource = "urn:lyman-thorndike:markets:resource:google:admin"

@@ -1,2 +1,4 @@
 .terraform/
 terraform.tfvars
+# Plan files can hold values from state.
+*.plan
