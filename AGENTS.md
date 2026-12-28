@@ -89,8 +89,9 @@ These settings are requirements, not suggestions:
   performance problem without a ticket that says so.
 - No load balancer, no database, no other paid Google services.
 
-All of this is Terraform in `infra/`, in the `lyman-thorndike` project (`us-west1`). Change
-hosting there, not in the Cloud Console.
+The service is Terraform in `infra/`, in the `lyman-thorndike` project (`us-west1`). Change
+hosting there, not in the Cloud Console. Its accounts, the Keycard trust and the image
+repository belong to the platform team, in `lyman-thorndike/gcp-foundation`.
 
 ## Rules
 
