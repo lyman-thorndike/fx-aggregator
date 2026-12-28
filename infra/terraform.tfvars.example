@@ -1,0 +1,4 @@
+# From lyman-thorndike/keycard: terraform output fx_aggregator_release
+keycard_issuer   = "<keycard_issuer>"
+keycard_audience = "urn:lyman-thorndike:markets:resource:google:cloud-run"
+keycard_subject  = "urn:lyman-thorndike:markets:application:fx-aggregator-release"
