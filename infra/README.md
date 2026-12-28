@@ -24,7 +24,21 @@ output.
 
 ## Running Terraform
 
-`keycard.toml` here points `keycard run` at the markets zone's Google `admin` tier
+Normally the `infra` workflow (`.github/workflows/infra.yml`) does it: a pull request
+that changes `infra/` gets its plan as a comment, and merging to `main` applies. The plan
+job acts as `fx-aggregator-plan` (read-only, plus the state lock) through Keycard's FX
+Aggregator Infra Plan; the apply job as `fx-aggregator-infra` (Cloud Run only) through FX
+Aggregator Infra, on `main` only. Its repository variables:
+
+| Variable | From |
+| --- | --- |
+| `KEYCARD_INFRA_PLAN_CLIENT_ID`, `KEYCARD_INFRA_CLIENT_ID` | Keycard's `fx_aggregator_infra` output |
+| `GCP_INFRA_PLAN_SERVICE_ACCOUNT`, `GCP_INFRA_PLAN_WORKLOAD_IDENTITY_PROVIDER` | gcp-foundation's `fx_aggregator.ci.plan` |
+| `GCP_INFRA_SERVICE_ACCOUNT`, `GCP_INFRA_WORKLOAD_IDENTITY_PROVIDER` | gcp-foundation's `fx_aggregator.ci.infra` |
+
+Each job is skipped until its variables are set.
+
+By hand, `keycard.toml` here points `keycard run` at the markets zone's Google `admin` tier
 (`lyman-thorndike/keycard`, `google.tf`), so Terraform gets a token for your own Google
 account:
 
