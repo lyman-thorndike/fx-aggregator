@@ -6,33 +6,18 @@ variable "project_id" {
 
 variable "region" {
   type        = string
-  description = "Region for Cloud Run and Artifact Registry."
+  description = "Cloud Run region."
   default     = "us-west1"
-}
-
-variable "keycard_issuer" {
-  type        = string
-  description = "The Keycard markets zone's URL, which signs the workflows' tokens: keycard_issuer in lyman-thorndike/keycard's fx_aggregator_release output."
-}
-
-variable "keycard_audience" {
-  type        = string
-  description = "The audience those tokens carry: google_audience in the fx_aggregator_release output."
-}
-
-variable "keycard_subject" {
-  type        = string
-  description = "The subject those tokens carry, FX Aggregator Release's identifier: google_subject in the fx_aggregator_release output."
 }
 
 variable "cost_centre" {
   type        = string
-  description = "cost-centre label for every resource."
+  description = "cost-centre label."
   default     = "markets-demo"
 }
 
 variable "owner" {
   type        = string
-  description = "owner label for every resource."
+  description = "owner label."
   default     = "sam-whitaker"
 }
