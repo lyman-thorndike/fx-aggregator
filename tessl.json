@@ -571,7 +571,7 @@
       }
     },
     "flag-check": {
-      "use": "lyman-thorndike-platform/launchdarkly#flag-check",
+      "use": "./.tessl/plugins/lyman-thorndike-platform/launchdarkly#flag-check",
       "environments": {
         "flag-check": "fx-aggregator-jira-review-responder"
       },
