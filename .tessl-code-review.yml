@@ -24,3 +24,13 @@ lenses:
     globs: ['**', '!**/*.md']
   - ref: tessl/code-review@0.5.0#review-maintainability-and-code-quality
     globs: ['**', '!**/*.md']
+  # The platform's Java stack standard, from the vendored java-standard plugin.
+  - ref: ./.tessl/plugins/lyman-thorndike-platform/java-standard/skills/review-java-standard/SKILL.md
+    globs:
+      - '**/*.java'
+      - build.gradle.kts
+      - settings.gradle.kts
+      - gradle/libs.versions.toml
+      - src/main/resources/application*.properties
+      - src/main/resources/application*.yaml
+      - src/main/resources/application*.yml
