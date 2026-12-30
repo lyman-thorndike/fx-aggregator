@@ -12,6 +12,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.lymanthorndike.fxaggregator.flags.FeatureFlags;
 import com.lymanthorndike.fxaggregator.pair.CurrencyPair;
 
 /** Read-only view of the liquidity providers and their current ladders. */
@@ -25,13 +27,17 @@ class ProviderController {
 
 	private final ProviderRegistry registry;
 
-	ProviderController(ProviderRegistry registry) {
+	private final FeatureFlags flags;
+
+	ProviderController(ProviderRegistry registry, FeatureFlags flags) {
 		this.registry = registry;
+		this.flags = flags;
 	}
 
 	@GetMapping
 	List<ProviderSummary> providers() {
-		return registry.all().stream().map(ProviderSummary::of).toList();
+		boolean showTypes = flags.enabled("book-show-provider-types", true, FeatureFlags.SERVICE);
+		return registry.all().stream().map(provider -> ProviderSummary.of(provider, showTypes)).toList();
 	}
 
 	@GetMapping("/{id}/quotes/{pair}")
@@ -46,11 +52,11 @@ class ProviderController {
 		return LadderView.of(ladder);
 	}
 
-	record ProviderSummary(String id, String name, ProviderType type, List<String> pairs,
-			ExecutionStyle execution) {
+	record ProviderSummary(String id, String name, @JsonInclude(JsonInclude.Include.NON_NULL) ProviderType type,
+			List<String> pairs, ExecutionStyle execution) {
 
-		static ProviderSummary of(LiquidityProvider provider) {
-			return new ProviderSummary(provider.id(), provider.name(), provider.config().type(),
+		static ProviderSummary of(LiquidityProvider provider, boolean showTypes) {
+			return new ProviderSummary(provider.id(), provider.name(), showTypes ? provider.config().type() : null,
 					provider.pairs().stream().map(CurrencyPair::symbol).toList(),
 					provider.config().execution());
 		}

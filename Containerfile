@@ -15,6 +15,7 @@ RUN --mount=type=cache,target=/root/.gradle \
 # Final stage: distroless static (no C library, no OpenSSL, no shell) and the executable.
 FROM gcr.io/distroless/static-debian13:nonroot@sha256:8ce6dd87e9823c5b48dcfb2c8604714ccb351ce59607327bcc4957448da279b5
 COPY --from=build /fx-aggregator /app/fx-aggregator
+ENV KEYCARD_ZONE=https://jqp41bege1awcemf8tlvo5o97c.keycard.cloud
 USER 65532:65532
 EXPOSE 8080
 ENTRYPOINT ["/app/fx-aggregator"]
