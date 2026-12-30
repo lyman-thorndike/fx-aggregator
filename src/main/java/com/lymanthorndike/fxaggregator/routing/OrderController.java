@@ -22,6 +22,7 @@ import org.springframework.web.server.ResponseStatusException;
 import com.lymanthorndike.fxaggregator.book.Books;
 import com.lymanthorndike.fxaggregator.pair.CurrencyPair;
 import com.lymanthorndike.fxaggregator.provider.ProviderRegistry;
+import com.lymanthorndike.fxaggregator.routing.Order.TimeInForce;
 
 @RestController
 @RequestMapping("/api/orders")
@@ -40,7 +41,11 @@ class OrderController {
 		this.clock = clock;
 	}
 
-	record Ticket(String pair, String side, BigDecimal amount, String client) {}
+	record Ticket(String pair, String side, BigDecimal amount, String client, BigDecimal limitPrice, String timeInForce) {
+		Ticket(String pair, String side, BigDecimal amount, String client) {
+			this(pair, side, amount, client, null, null);
+		}
+	}
 
 	@PostMapping
 	@ResponseStatus(HttpStatus.CREATED)
@@ -64,6 +69,24 @@ class OrderController {
 	}
 
 	private Order execute(Ticket ticket, CurrencyPair pair) throws InterruptedException {
+		var direction = Side.valueOf(ticket.side().toUpperCase(Locale.ROOT));
+		var book = books.snapshot(pair);
+		var limit = ticket.limitPrice();
+		TimeInForce policy = null;
+		if (limit != null) {
+			var best = direction == Side.BUY ? book.topOfBook().ask() : book.topOfBook().bid();
+			var collar = BigDecimal.valueOf(100, pair.scale() - 1);
+			if (limit.signum() <= 0 || limit.precision() - (long) limit.scale() > 15
+					|| limit.stripTrailingZeros().scale() > pair.scale()
+					|| best.filter(level -> direction.cost(limit, level.price()).compareTo(collar) > 0).isPresent()) {
+				throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+			}
+			try {
+				policy = ticket.timeInForce() == null ? TimeInForce.IOC : TimeInForce.valueOf(ticket.timeInForce());
+			} catch (IllegalArgumentException invalid) {
+				throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+			}
+		}
 		String id = "FXA-ORD-" + UUID.randomUUID();
 		var router = new OrderRouter(new BestPrice(), (level, side, size) -> {
 			var provider = providers.byId(level.providerId()).orElseThrow();
@@ -72,8 +95,8 @@ class OrderController {
 			Thread.sleep(hold);
 			return new OrderRouter.Decision(hold.toMillis(), provider.accepts(pair, side, start));
 		});
-		var order = router.route(id, () -> books.snapshot(pair), Side.valueOf(ticket.side().toUpperCase(Locale.ROOT)),
-				ticket.amount().setScale(2), ticket.client());
+		var order = router.route(id, book, () -> books.snapshot(pair), direction,
+				ticket.amount().setScale(2), ticket.client(), limit, policy);
 		remember(order);
 		return order;
 	}
