@@ -73,3 +73,17 @@ exception, the state bucket) is gcp-foundation's now.
 
 The first apply started the service on Google's sample image. `deploy.yml` deploys the
 real one, and applies leave the image alone.
+
+## fxagg.lymanthorndike.co
+
+The service also answers on `fxagg.lymanthorndike.co`, through a Cloud Run domain mapping
+(the module's `custom_domain`) and a CNAME to `ghs.googlehosted.com` in Cloudflare, created
+here, unproxied, so Google can issue the certificate.
+
+- **Google:** the mapping needs `lymanthorndike.co` verified in Google Search Console,
+  with `fx-aggregator-infra@lyman-thorndike.iam.gserviceaccount.com` added as a verified
+  owner. That's a one-time step by hand, outside Terraform.
+- **Cloudflare:** the workflow gets `CLOUDFLARE_API_TOKEN` from the markets zone's vault in
+  Keycard (`cloudflare.tf` in `lyman-thorndike/keycard`): `plan` gets a token with Zone:Read
+  and DNS:Read on the zone, `apply` one with Zone:Read and DNS:Edit. Cloudflare doesn't
+  federate, so these are stored tokens, released per job and logged.

@@ -21,3 +21,15 @@ variable "owner" {
   description = "owner label."
   default     = "sam-whitaker"
 }
+
+variable "cloudflare_zone" {
+  type        = string
+  description = "Cloudflare zone the service's hostname is in."
+  default     = "lymanthorndike.co"
+}
+
+variable "hostname" {
+  type        = string
+  description = "The service's name inside cloudflare_zone."
+  default     = "fxagg"
+}
