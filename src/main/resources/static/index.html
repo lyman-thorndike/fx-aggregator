@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FX book | Lyman Thorndike</title>
+  <link rel="icon" href="monogram.svg">
+  <link rel="stylesheet" href="tokens.css">
+  <link rel="stylesheet" href="book.css">
+  <script type="module" src="book.js"></script>
+</head>
+<body>
+  <header>
+    <img src="monogram.svg" width="36" height="36" alt="Lyman, Thorndike &amp; Co.">
+    <h1>FX book</h1>
+    <span id="feed" role="status">Connecting</span>
+    <time></time>
+  </header>
+  <main>
+    <div class="line"><h2>Top of book</h2> Select a pair to view its ladder.</div>
+    <section id="grid" aria-label="Currency pairs"></section>
+    <h2>Liquidity providers</h2>
+    <ul id="providers"></ul>
+  </main>
+  <template id="tile">
+    <button aria-haspopup="dialog">
+      <span class="line"><strong></strong><span class="state"></span></span>
+      <span class="quotes">
+        <span class="bid"><small>Bid</small><span class="price"></span><span class="provider"></span></span>
+        <span class="ask"><small>Ask</small><span class="price"></span><span class="provider"></span></span>
+      </span>
+      <span class="line"><span class="spread"></span><span class="action">View ladder</span></span>
+    </button>
+  </template>
+  <dialog aria-labelledby="pair">
+    <form method="dialog" class="line"><h2 id="pair"></h2><button>Close</button></form>
+    <p role="status"></p>
+    <div id="depth"></div>
+  </dialog>
+</body>
+</html>
