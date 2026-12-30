@@ -1,9 +1,7 @@
 package com.lymanthorndike.fxaggregator.book;
 
 import java.math.BigDecimal;
-import java.time.Clock;
 import java.time.Instant;
-import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
@@ -17,8 +15,6 @@ import org.springframework.web.server.ResponseStatusException;
 
 import com.lymanthorndike.fxaggregator.pair.CurrencyPair;
 import com.lymanthorndike.fxaggregator.provider.LiquidityKind;
-import com.lymanthorndike.fxaggregator.provider.LiquidityProvider;
-import com.lymanthorndike.fxaggregator.provider.ProviderRegistry;
 
 /** The aggregated book for each pair, as it is at the moment of the request. */
 @RestController
@@ -30,38 +26,22 @@ import com.lymanthorndike.fxaggregator.provider.ProviderRegistry;
 		BookController.LevelView.class })
 class BookController {
 
-	private final ProviderRegistry registry;
+	private final Books books;
 
-	private final Clock clock;
-
-	BookController(ProviderRegistry registry, Clock clock) {
-		this.registry = registry;
-		this.clock = clock;
+	BookController(Books books) {
+		this.books = books;
 	}
 
 	@GetMapping
 	List<PairTopView> topOfBook() {
-		return Arrays.stream(CurrencyPair.values()).map(pair -> PairTopView.of(book(pair))).toList();
+		return Arrays.stream(CurrencyPair.values()).map(books::snapshot).map(PairTopView::of).toList();
 	}
 
 	@GetMapping("/{pair}")
 	BookView book(@PathVariable String pair) {
 		CurrencyPair currencyPair = CurrencyPair.fromCode(pair)
 			.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No currency pair " + pair));
-		return BookView.of(book(currencyPair));
-	}
-
-	private AggregatedBook book(CurrencyPair pair) {
-		List<BookSource> sources = new ArrayList<>();
-		for (LiquidityProvider provider : registry.all()) {
-			if (provider.pairs().contains(pair)) {
-				provider.ladder(pair)
-					.ifPresent(ladder -> sources.add(new BookSource(provider.id(), provider.config().stalenessLimit(),
-							provider.config().liquidity(), ladder)));
-			}
-		}
-		// Read the time after the ladders, so none is newer than the book.
-		return BookBuilder.build(pair, clock.instant(), sources);
+		return BookView.of(books.snapshot(currencyPair));
 	}
 
 	record BookView(String pair, Instant asOf, BookState state, List<String> causedBy, TopView topOfBook,
