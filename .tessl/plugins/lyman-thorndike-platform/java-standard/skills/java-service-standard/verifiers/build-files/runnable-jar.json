@@ -1,0 +1,45 @@
+{
+  "name": "Runnable jar with Actuator, built without an application server",
+  "instruction": "A service builds to one runnable Spring Boot jar that includes Actuator, with no EAR, WAR or application-server plugin, and leaves the image build to the root Containerfile",
+  "relevant_when": "A Maven pom.xml or Gradle build file in a target repo that sets packaging, declares modules, applies build plugins, or is the build file of a module that produces a Spring Boot application",
+  "context": "The Java stack standard runs each service with java -jar and an embedded server, so the platform's probes and image rules apply the same way to every Java service. EAR and WAR packaging and plugins such as liberty-maven-plugin tie the build to an application server. Actuator supplies the liveness and readiness endpoints the platform standard's probes call. The image is built from the Containerfile at the repo root, which is what the platform standard's deploy check builds and signs, so the build file configures no image build of its own.",
+  "sources": [
+    {
+      "type": "file",
+      "filename": "skills/java-service-standard/SKILL.md",
+      "tile": "lyman-thorndike-platform/java-standard@0.1.0"
+    }
+  ],
+  "checklist": [
+    {
+      "name": "jar-packaging",
+      "rule": "Packaging is jar (or pom for a parent or aggregator); the file sets no war, ear, ejb or rar packaging, applies no war or ear Gradle plugin, and declares no module of those types"
+    },
+    {
+      "name": "no-app-server-plugin",
+      "rule": "The file applies no application-server build plugin or runtime: liberty-maven-plugin, io.openliberty.tools, wildfly-maven-plugin, cargo, tomcat7-maven-plugin, maven-ear-plugin, maven-ejb-plugin, or a dependency on an Open Liberty, WebSphere, WildFly or GlassFish runtime"
+    },
+    {
+      "name": "spring-boot-plugin",
+      "rule": "The Spring Boot build plugin is applied (spring-boot-maven-plugin, or the org.springframework.boot Gradle plugin) so the build produces a runnable jar",
+      "relevant_when": "The file is the build file of a module that produces a runnable service, not a parent, aggregator or library module"
+    },
+    {
+      "name": "actuator-present",
+      "rule": "spring-boot-starter-actuator is a dependency",
+      "relevant_when": "The file is the build file of a module that produces a runnable service, not a parent, aggregator or library module"
+    },
+    {
+      "name": "no-embedded-database-at-runtime",
+      "rule": "Derby, H2 and HSQLDB are not compile or runtime dependencies of the service; where present they are test scoped or limited to a local-development profile",
+      "relevant_when": "The file declares a Derby, H2 or HSQLDB dependency"
+    },
+    {
+      "name": "image-built-by-containerfile",
+      "rule": "The file configures no Jib plugin, no spring-boot:build-image execution or image configuration, and no bootBuildImage task: the image comes from the root Containerfile",
+      "relevant_when": "The file configures a container image build"
+    }
+  ],
+  "scope": "file",
+  "scope_reason": "Packaging, plugins and dependencies are declared in each build file, and the service-only items are limited by relevant_when."
+}

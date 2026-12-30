@@ -1,0 +1,50 @@
+{
+  "name": "Probes, shutdown and logging configured for Kubernetes",
+  "instruction": "Spring configuration serves liveness at /livez and readiness at /readyz on the service port, keeps liveness free of external checks, exposes only the endpoints needed, shuts down gracefully and logs structured output to stdout",
+  "relevant_when": "A main (not test) Spring configuration file (application*.properties, application*.yaml, application*.yml) in a target repo",
+  "context": "The platform standard's Deployment probes call /livez and /readyz on the service port, the same paths for every stack. Actuator serves them when management.endpoint.health.probes.add-additional-paths is true.",
+  "sources": [
+    {
+      "type": "file",
+      "filename": "skills/java-service-standard/SKILL.md",
+      "tile": "lyman-thorndike-platform/java-standard@0.1.0"
+    }
+  ],
+  "checklist": [
+    {
+      "name": "probes-at-platform-paths",
+      "rule": "The file sets management.endpoint.health.probes.enabled to true and management.endpoint.health.probes.add-additional-paths to true, so liveness is served at /livez and readiness at /readyz on the service port, and does not set management.server.port to a different port.",
+      "relevant_when": "The file is the base application.properties, application.yaml or application.yml, not a profile-specific file"
+    },
+    {
+      "name": "probes-not-disabled",
+      "rule": "The file does not set management.endpoint.health.probes.enabled to false, does not disable the health endpoint, and does not remove livenessState from the liveness group or readinessState from the readiness group."
+    },
+    {
+      "name": "liveness-internal-only",
+      "rule": "management.endpoint.health.group.liveness.include, if set, lists only livenessState and other in-process indicators; it includes no db, jms, redis, diskSpace or other external or downstream check. External dependencies the service needs are added to the ready group instead",
+      "relevant_when": "The file configures health groups"
+    },
+    {
+      "name": "minimal-exposure",
+      "rule": "management.endpoints.web.exposure.include is absent or lists specific endpoints; it is not * and does not include env, heapdump, threaddump, shutdown or beans",
+      "relevant_when": "The file sets management.endpoints.web.exposure"
+    },
+    {
+      "name": "graceful-shutdown",
+      "rule": "server.shutdown is absent or graceful, not immediate"
+    },
+    {
+      "name": "structured-stdout-logging",
+      "rule": "logging.structured.format.console is set to ecs or logstash, and the file sets no logging.file.name, logging.file.path or logging.structured.format.file",
+      "relevant_when": "The file is the base application.properties, application.yaml or application.yml, not a profile-specific file"
+    },
+    {
+      "name": "no-schema-auto-ddl",
+      "rule": "spring.jpa.hibernate.ddl-auto is absent, validate or none in main configuration; create, create-drop and update are not used",
+      "relevant_when": "The file sets spring.jpa.hibernate.ddl-auto"
+    }
+  ],
+  "scope": "file",
+  "scope_reason": "Each configuration file sets its own properties, so each can be checked on its own."
+}

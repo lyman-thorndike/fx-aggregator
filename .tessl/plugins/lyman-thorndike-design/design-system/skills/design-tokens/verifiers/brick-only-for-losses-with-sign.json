@@ -1,0 +1,25 @@
+{
+  "name": "Brick only for losses and errors, with a sign",
+  "instruction": "Use brick only for losses and errors, always with a minus sign or icon so colour isn't the only signal",
+  "relevant_when": "The file uses the brick token",
+  "context": "brick marks losses and errors and nothing else. A brick figure shows a true minus sign; a brick error shows an icon or text saying it is an error.",
+  "scope": "file",
+  "scope_reason": "Each file can be judged on its own: everything the rule needs is in the file.",
+  "checklist": [
+    {
+      "name": "brick-only-losses-errors",
+      "rule": "var(--brick) is used only for losses and errors"
+    },
+    {
+      "name": "brick-with-sign-or-icon",
+      "rule": "Every brick figure or message also carries a minus sign or icon"
+    }
+  ],
+  "references": [
+    {
+      "type": "file",
+      "filename": "plugins/design-system/skills/design-tokens/SKILL.md",
+      "line_no": 27
+    }
+  ]
+}

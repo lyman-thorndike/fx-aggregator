@@ -1,0 +1,25 @@
+{
+  "name": "Reversed or monogram in the dark theme",
+  "instruction": "In the dark theme, use the reversed or monogram variant, never an inverted or recoloured wordmark or stacked file",
+  "relevant_when": "The file shows the logo on a screen that supports the dark theme",
+  "context": "The claret wordmark and stacked files don't read on the dark page. The fix is to switch variant, not to invert or recolour the claret file.",
+  "scope": "file",
+  "scope_reason": "Each file can be judged on its own: everything the rule needs is in the file.",
+  "checklist": [
+    {
+      "name": "dark-uses-reversed-or-monogram",
+      "rule": "Under the dark theme the logo shown is the reversed or monogram variant"
+    },
+    {
+      "name": "no-inverting",
+      "rule": "No logo is inverted, filtered or recoloured for the dark theme"
+    }
+  ],
+  "references": [
+    {
+      "type": "file",
+      "filename": "plugins/design-system/skills/logo-usage/SKILL.md",
+      "line_no": 32
+    }
+  ]
+}

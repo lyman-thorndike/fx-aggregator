@@ -6,7 +6,31 @@ name: ci
 on:
   push:
     branches: [main]
+    # Files that can't change the running service: Tessl plugins and their skill
+    # links, agent and review config, docs, and infra (infra.yml handles that).
+    # Skipping CI on main also skips publish and deploy, which follow it.
+    paths-ignore:
+      - '.tessl/**'
+      - '.agents/**'
+      - '.codex/**'
+      - '**/*.md'
+      - 'tessl.json'
+      - '.tessl-code-review.yml'
+      - 'infra/**'
+      - '.github/CODEOWNERS'
+      - '.github/dependabot.yml'
   pull_request:
+    # The same list as push.
+    paths-ignore:
+      - '.tessl/**'
+      - '.agents/**'
+      - '.codex/**'
+      - '**/*.md'
+      - 'tessl.json'
+      - '.tessl-code-review.yml'
+      - 'infra/**'
+      - '.github/CODEOWNERS'
+      - '.github/dependabot.yml'
 
 permissions:
   contents: read

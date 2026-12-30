@@ -1,0 +1,26 @@
+{
+  "name": "Logo variant matches the space",
+  "instruction": "Choose the logo variant by the space: wordmark for wide and short, stacked for mastheads and letterhead, reversed for claret bands, monogram for square spaces",
+  "relevant_when": "The file places the logo",
+  "context": "wordmark.svg suits navigation bars; wordmark-stacked.svg suits mastheads, statements and letterhead; wordmark-reversed.svg is paper on a claret band for footers and heroes; monogram.svg is for app icons, favicons, avatars and the corner of a statement.",
+  "scope": "file",
+  "scope_reason": "Each file can be judged on its own: everything the rule needs is in the file.",
+  "checklist": [
+    {
+      "name": "variant-matches-space",
+      "rule": "Each logo uses the variant for its placement: nav bar wordmark; masthead, statement or letterhead stacked; claret band reversed; square space monogram"
+    },
+    {
+      "name": "square-uses-monogram",
+      "rule": "Favicons, app icons and avatars use the monogram",
+      "relevant_when": "The file sets a favicon, app icon or avatar"
+    }
+  ],
+  "references": [
+    {
+      "type": "file",
+      "filename": "plugins/design-system/skills/logo-usage/SKILL.md",
+      "line_no": 12
+    }
+  ]
+}

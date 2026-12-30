@@ -1,0 +1,21 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "JIRA_SITE_CLOUD_ID": {
+      "type": "string",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$",
+      "description": "The cloud id of the Jira site the issue is on, as Tessl verified it. Default: the site the trigger event carries."
+    },
+    "JIRA_ISSUE_ID": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]*$",
+      "description": "Jira's numeric id of the issue to implement, unique within its site. Default: the issue the trigger event names."
+    },
+    "JIRA_ISSUE_KEY": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The issue's key, such as ABC-123. Display only. Default: the key the trigger event carries."
+    }
+  }
+}

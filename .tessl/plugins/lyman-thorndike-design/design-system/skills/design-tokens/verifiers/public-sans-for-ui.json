@@ -1,0 +1,25 @@
+{
+  "name": "Public Sans in the defined styles for UI",
+  "instruction": "Set all UI, body text and figures in --font-sans (Public Sans) using the defined type styles",
+  "relevant_when": "The file sets fonts or font sizes for UI or body text",
+  "context": "The sans styles are subhead 17/24 600, body 15/23 400, figure 15/20 500 and label 12/16 600.",
+  "scope": "file",
+  "scope_reason": "Each file can be judged on its own: everything the rule needs is in the file.",
+  "checklist": [
+    {
+      "name": "sans-for-ui",
+      "rule": "UI, body and figure text uses var(--font-sans)"
+    },
+    {
+      "name": "defined-styles",
+      "rule": "UI text sizes and weights match subhead, body, figure or label"
+    }
+  ],
+  "references": [
+    {
+      "type": "file",
+      "filename": "plugins/design-system/skills/design-tokens/SKILL.md",
+      "line_no": 39
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "name": "Logo never recoloured, stretched or decorated",
+  "instruction": "Never recolour, stretch, outline or re-set the logo files, or add a crest",
+  "relevant_when": "The file places or styles the logo",
+  "context": "The files are used as supplied. CSS filters, fills, distorted aspect ratios, strokes and added emblems all alter the mark.",
+  "scope": "file",
+  "scope_reason": "Each file can be judged on its own: everything the rule needs is in the file.",
+  "checklist": [
+    {
+      "name": "no-recolour",
+      "rule": "No fill, colour, filter or blend change is applied to a logo"
+    },
+    {
+      "name": "no-stretch",
+      "rule": "The logo keeps its aspect ratio: only one of width or height is set, or both in proportion"
+    },
+    {
+      "name": "no-additions",
+      "rule": "No outline, crest or other element is added to the logo"
+    }
+  ],
+  "references": [
+    {
+      "type": "file",
+      "filename": "plugins/design-system/skills/logo-usage/SKILL.md",
+      "line_no": 30
+    }
+  ]
+}

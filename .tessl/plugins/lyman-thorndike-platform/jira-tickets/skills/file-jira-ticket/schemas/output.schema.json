@@ -1,0 +1,40 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": ["findingId", "ticketKey", "ticketUrl", "created", "assignedToTessl"],
+  "properties": {
+    "findingId": {
+      "type": "string",
+      "description": "The Finding the ticket was filed for."
+    },
+    "ticketKey": {
+      "type": "string",
+      "description": "The Jira issue key, for example SEC-42."
+    },
+    "ticketUrl": {
+      "type": "string",
+      "description": "The ticket's browse URL."
+    },
+    "created": {
+      "type": "boolean",
+      "description": "False when a ticket labelled for this Finding already existed and was linked instead of filing a second."
+    },
+    "severity": {
+      "type": "string",
+      "enum": ["low", "medium", "high", "critical", "unknown"],
+      "description": "The Finding's severity as written on the ticket."
+    },
+    "autoFixUpTo": {
+      "type": ["string", "null"],
+      "description": "security.auto_fix_up_to from .standards.yml, or null when the repository has none."
+    },
+    "assignedToTessl": {
+      "type": "boolean",
+      "description": "Whether the ticket was assigned to the Tessl app user."
+    },
+    "behindFlag": {
+      "type": "boolean",
+      "description": "Whether the ticket says the fix should ship behind a flag."
+    }
+  }
+}

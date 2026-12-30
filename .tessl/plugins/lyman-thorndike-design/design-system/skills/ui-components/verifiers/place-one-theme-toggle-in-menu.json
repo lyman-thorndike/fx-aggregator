@@ -1,0 +1,25 @@
+{
+  "name": "One ThemeToggle, in the user or settings menu",
+  "instruction": "Place one ThemeToggle in the user or settings menu, not on every screen",
+  "relevant_when": "The file renders a ThemeToggle or other theme switch",
+  "context": "The toggle is offered first in the trader UI. It lives once, in the user or settings menu; includeSystem adds a System option. Its own preview page is exempt.",
+  "scope": "file",
+  "scope_reason": "Each file can be judged on its own: everything the rule needs is in the file.",
+  "checklist": [
+    {
+      "name": "uses-theme-toggle",
+      "rule": "Theme switching uses the ThemeToggle component"
+    },
+    {
+      "name": "toggle-in-menu",
+      "rule": "The ThemeToggle is placed in the user or settings menu"
+    }
+  ],
+  "references": [
+    {
+      "type": "file",
+      "filename": "plugins/design-system/skills/ui-components/SKILL.md",
+      "line_no": 78
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "name": "Concrete nouns, not 'solutions' or 'journey'",
+  "instruction": "Prefer concrete nouns such as 'statement', 'account', 'transfer' and 'trust' over 'solutions', 'journey' or 'empower'",
+  "relevant_when": "The file contains user-facing strings that use 'solution', 'journey' or 'empower'",
+  "context": "The brand names the thing the client holds or does. Marketing abstractions read as fintech. Code identifiers using these words are not copy.",
+  "scope": "file",
+  "scope_reason": "Each file can be judged on its own: everything the rule needs is in the file.",
+  "checklist": [
+    {
+      "name": "no-vague-nouns",
+      "rule": "No user-facing string uses 'solutions', 'journey' or 'empower'"
+    }
+  ],
+  "references": [
+    {
+      "type": "file",
+      "filename": "plugins/design-system/skills/brand-voice/SKILL.md",
+      "line_no": 19
+    }
+  ]
+}

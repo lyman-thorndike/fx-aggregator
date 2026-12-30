@@ -1,0 +1,27 @@
+{
+  "name": "Dates spelled out in prose, numeric in tables",
+  "instruction": "Spell dates out in correspondence ('27 October 2026') and use numeric dates only in tables ('10/27/2026')",
+  "relevant_when": "The file displays dates to users",
+  "context": "Letters, notifications, emails and running text spell the date out, day first. Tables, including LedgerTable rows, use the numeric month/day/year form.",
+  "scope": "file",
+  "scope_reason": "Each file can be judged on its own: everything the rule needs is in the file.",
+  "checklist": [
+    {
+      "name": "spelled-out-in-prose",
+      "rule": "Dates in letters, notifications or running text are spelled out as day, month name and year, e.g. '27 October 2026'",
+      "relevant_when": "The file shows a date outside a table"
+    },
+    {
+      "name": "numeric-in-tables",
+      "rule": "Dates in table cells use the numeric MM/DD/YYYY form",
+      "relevant_when": "The file shows dates in a table"
+    }
+  ],
+  "references": [
+    {
+      "type": "file",
+      "filename": "plugins/design-system/skills/brand-voice/SKILL.md",
+      "line_no": 21
+    }
+  ]
+}

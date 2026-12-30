@@ -1,0 +1,21 @@
+{
+  "name": "No style overrides on the components",
+  "instruction": "Don't restyle components with overrides that add shadows, rounding or new colours",
+  "relevant_when": "The file styles the design-system components' lt- classes",
+  "context": "The components' classes start with lt- (.lt-btn, .lt-acct, .lt-ledger, .lt-logo, .lt-theme). Overrides that add box-shadow, border-radius or new colours break the brand.",
+  "scope": "file",
+  "scope_reason": "Each file can be judged on its own: everything the rule needs is in the file.",
+  "checklist": [
+    {
+      "name": "no-overrides",
+      "rule": "No rule targeting an lt- class adds a shadow, border-radius or colour"
+    }
+  ],
+  "references": [
+    {
+      "type": "file",
+      "filename": "plugins/design-system/skills/ui-components/SKILL.md",
+      "line_no": 103
+    }
+  ]
+}

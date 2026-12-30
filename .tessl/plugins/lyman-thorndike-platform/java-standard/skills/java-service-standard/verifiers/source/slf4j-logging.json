@@ -1,0 +1,28 @@
+{
+  "name": "Logs go through SLF4J",
+  "instruction": "Service code logs through an SLF4J logger so that output reaches stdout as structured JSON",
+  "relevant_when": "A Java source file under src/main in a target repo that writes output or handles exceptions",
+  "context": "The Java stack standard sends structured logs to stdout, where the platform collects them. System.out, printStackTrace and java.util.logging bypass Spring Boot's structured format, so those lines arrive as unparseable text. A class whose purpose is command-line output, such as a main method printing usage, is not service logging.",
+  "sources": [{ "type": "file", "filename": "skills/java-service-standard/SKILL.md", "tile": "lyman-thorndike-platform/java-standard@0.1.0" }],
+  "checklist": [
+    {
+      "name": "no-system-out",
+      "rule": "The file has no System.out or System.err print call used for logging"
+    },
+    {
+      "name": "no-print-stack-trace",
+      "rule": "No exception is reported with printStackTrace(); it is logged with a logger call that passes the exception as the last argument, or rethrown"
+    },
+    {
+      "name": "slf4j-logger",
+      "rule": "Loggers are org.slf4j.Logger (or Lombok @Slf4j), not java.util.logging, Log4j or commons-logging APIs used directly",
+      "relevant_when": "The file declares or uses a logger"
+    },
+    {
+      "name": "no-file-logging",
+      "rule": "The file opens no log file and configures no file appender or handler"
+    }
+  ],
+  "scope": "file",
+  "scope_reason": "Logging calls are made in each Java file, so each file can be checked on its own."
+}

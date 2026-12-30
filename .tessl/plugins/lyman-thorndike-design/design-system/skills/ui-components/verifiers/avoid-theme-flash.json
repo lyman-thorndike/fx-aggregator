@@ -1,0 +1,25 @@
+{
+  "name": "Head snippet and initTheme() with ThemeToggle",
+  "instruction": "Add the ThemeToggle head snippet and call LymanThorndike.initTheme() once after the bundle loads",
+  "relevant_when": "The file is a page that uses ThemeToggle",
+  "context": "Without the head snippet from components/ThemeToggle/README.md the page shows the wrong theme until the bundle runs.",
+  "scope": "file",
+  "scope_reason": "Each file can be judged on its own: everything the rule needs is in the file.",
+  "checklist": [
+    {
+      "name": "head-snippet",
+      "rule": "The page's <head> includes the ThemeToggle head snippet that applies the saved theme before first paint"
+    },
+    {
+      "name": "init-theme-once",
+      "rule": "LymanThorndike.initTheme() is called once, after bundle.js loads"
+    }
+  ],
+  "references": [
+    {
+      "type": "file",
+      "filename": "plugins/design-system/skills/ui-components/SKILL.md",
+      "line_no": 80
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "name": "Monogram 24px or larger",
+  "instruction": "Never show the monogram smaller than 24px",
+  "relevant_when": "The file sizes the monogram",
+  "context": "Below 24px the monogram stops reading. Favicon PNG sizes declared for browsers are exempt; the visible monogram in a page is not.",
+  "scope": "file",
+  "scope_reason": "Each file can be judged on its own: everything the rule needs is in the file.",
+  "checklist": [
+    {
+      "name": "monogram-24px-plus",
+      "rule": "The monogram is not displayed smaller than 24px"
+    }
+  ],
+  "references": [
+    {
+      "type": "file",
+      "filename": "plugins/design-system/skills/logo-usage/SKILL.md",
+      "line_no": 28
+    }
+  ]
+}

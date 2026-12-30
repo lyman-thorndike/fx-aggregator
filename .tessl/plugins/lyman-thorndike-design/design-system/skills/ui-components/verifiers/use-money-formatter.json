@@ -1,0 +1,26 @@
+{
+  "name": "money() for every money figure",
+  "instruction": "Format every money figure rendered outside the components with money(n, signed)",
+  "relevant_when": "The file renders money figures in code",
+  "context": "money() formats USD exactly with a true minus sign; signed adds '+' to positives. AccountCard and LedgerTable format their own figures.",
+  "scope": "file",
+  "scope_reason": "Each file can be judged on its own: everything the rule needs is in the file.",
+  "checklist": [
+    {
+      "name": "uses-money",
+      "rule": "Money figures rendered outside AccountCard and LedgerTable are formatted with money()"
+    },
+    {
+      "name": "signed-for-changes",
+      "rule": "Signed changes are formatted with money(n, true)",
+      "relevant_when": "The file shows a signed change"
+    }
+  ],
+  "references": [
+    {
+      "type": "file",
+      "filename": "plugins/design-system/skills/ui-components/SKILL.md",
+      "line_no": 93
+    }
+  ]
+}

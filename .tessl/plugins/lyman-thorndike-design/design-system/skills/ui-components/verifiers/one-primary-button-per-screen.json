@@ -1,0 +1,25 @@
+{
+  "name": "One primary Button per screen",
+  "instruction": "Use one primary Button per screen, for the action the screen exists to do",
+  "relevant_when": "The file renders a screen with a primary Button",
+  "context": "primary is claret, and the brand allows one claret emphasis per screen. A component's own preview page, which shows each variant side by side, is not a screen.",
+  "scope": "file",
+  "scope_reason": "Each file can be judged on its own: everything the rule needs is in the file.",
+  "checklist": [
+    {
+      "name": "single-primary",
+      "rule": "The screen renders no more than one Button with variant 'primary'"
+    },
+    {
+      "name": "primary-is-main-action",
+      "rule": "The primary Button is the screen's main action"
+    }
+  ],
+  "references": [
+    {
+      "type": "file",
+      "filename": "plugins/design-system/skills/ui-components/SKILL.md",
+      "line_no": 23
+    }
+  ]
+}

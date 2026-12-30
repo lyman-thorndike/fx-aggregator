@@ -1,0 +1,11 @@
+{
+  "name": "lyman-thorndike-compliance/engineering-controls",
+  "version": "2.1.0",
+  "description": "The firm's engineering controls, delivered to the agent: best execution, market-access and algo controls, quote throttling, trade audit logging and RTS 25 clocks, SOX change control, FINRA 2210 and 2241 publishing rules, and client data handling.",
+  "private": true,
+  "rules": [
+    "rules/trading-controls.md",
+    "rules/records-and-change.md",
+    "rules/client-and-publishing.md"
+  ]
+}

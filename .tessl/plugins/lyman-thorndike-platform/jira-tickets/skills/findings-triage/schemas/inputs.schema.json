@@ -1,0 +1,47 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": ["orgId", "projectId", "JIRA_SITE", "JIRA_PROJECT_KEY"],
+  "properties": {
+    "orgId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "The organization the project belongs to."
+    },
+    "projectId": {
+      "type": "string",
+      "format": "uuid",
+      "description": "The project whose findings are triaged."
+    },
+    "DRY_RUN": {
+      "type": "string",
+      "enum": ["true", "false"],
+      "description": "When \"true\", the run files no ticket, assigns nobody, changes no finding and reports what it would have done."
+    },
+    "FINDINGS_ASSIGNEE": {
+      "type": "string",
+      "description": "Email of the person a ticket is assigned to when nothing in the code's history or the finding's evidence names an owner."
+    },
+    "JIRA_SITE": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(https://)?[A-Za-z0-9.-]+/?$",
+      "description": "The Jira Cloud site, for example acme.atlassian.net or https://acme.atlassian.net. Only HTTPS is accepted."
+    },
+    "JIRA_PROJECT_KEY": {
+      "type": "string",
+      "pattern": "^[A-Z][A-Z0-9_]*$",
+      "description": "The key of the Jira project tickets are filed in, for example POS."
+    },
+    "JIRA_ISSUE_TYPE": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The issue type to file. Default: Bug."
+    },
+    "JIRA_TESSL_ACCOUNT_ID": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The Jira account ID of the Tessl app user the factory's Jira trigger starts on. Without it, no ticket is filed for the factory."
+    }
+  }
+}

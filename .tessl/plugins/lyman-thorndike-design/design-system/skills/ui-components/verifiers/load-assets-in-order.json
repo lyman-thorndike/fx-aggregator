@@ -1,0 +1,25 @@
+{
+  "name": "Design-system assets loaded in order",
+  "instruction": "Load tokens/tokens.css, src/bundle.css, React 18 and ReactDOM 18, then src/bundle.js, in that order",
+  "relevant_when": "The file loads the design-system bundle",
+  "context": "The bundle needs React 18 present and its styles need the tokens. If assets/logos/ isn't served at /assets/logos, window.LymanThorndikeAssets must point to it.",
+  "scope": "file",
+  "scope_reason": "Each file can be judged on its own: everything the rule needs is in the file.",
+  "checklist": [
+    {
+      "name": "load-order",
+      "rule": "tokens.css, bundle.css, React 18, ReactDOM 18 and bundle.js load in that order"
+    },
+    {
+      "name": "assets-url",
+      "rule": "If the logos are served from a path other than /assets/logos, window.LymanThorndikeAssets is set to it"
+    }
+  ],
+  "references": [
+    {
+      "type": "file",
+      "filename": "plugins/design-system/skills/ui-components/SKILL.md",
+      "line_no": 12
+    }
+  ]
+}

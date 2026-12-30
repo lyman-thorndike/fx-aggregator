@@ -1,0 +1,11 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "LINEAR_ISSUE_IDENTIFIER": {
+      "type": "string",
+      "pattern": "^[A-Z][A-Z0-9]*-[1-9][0-9]*$",
+      "description": "The Linear issue to implement, such as ABC-123. Default: the issue the trigger events name."
+    }
+  }
+}

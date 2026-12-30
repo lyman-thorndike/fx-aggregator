@@ -1,0 +1,16 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "properties": {
+    "GITHUB_PR_NUMBER": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]*$",
+      "description": "The number of the pull request to shepherd, in GITHUB_REPOSITORY when given, and otherwise in the repository the run is cloned from. Default: the pull request the trigger events name."
+    },
+    "GITHUB_REPOSITORY": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$",
+      "description": "The repository of GITHUB_PR_NUMBER, as `owner/name`: the home repository or one TESSL_GITHUB_REPOSITORIES lists. Default: the repository the trigger events name, or the repository the run is cloned from."
+    }
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "name": "Few, thin, quiet icons",
+  "instruction": "Use few icons, thin and quiet: 1.5px strokes, square caps, in ink or ink-muted, preferring a word to an icon",
+  "relevant_when": "The file contains icons or illustrations",
+  "context": "No filled icons, and no illustrations of piggy banks, coins, ships or handshakes. The logo files are not icons.",
+  "scope": "file",
+  "scope_reason": "Each file can be judged on its own: everything the rule needs is in the file.",
+  "checklist": [
+    {
+      "name": "stroke-icons",
+      "rule": "Icons are 1.5px stroke icons with square caps, not filled"
+    },
+    {
+      "name": "ink-colour",
+      "rule": "Icons are coloured var(--ink) or var(--ink-muted)"
+    },
+    {
+      "name": "no-cliche-illustrations",
+      "rule": "The file contains no piggy bank, coin, ship or handshake imagery"
+    }
+  ],
+  "references": [
+    {
+      "type": "file",
+      "filename": "plugins/design-system/skills/design-tokens/SKILL.md",
+      "line_no": 53
+    }
+  ]
+}

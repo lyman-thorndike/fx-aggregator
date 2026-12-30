@@ -1,0 +1,29 @@
+{
+  "name": "LedgerTable rows in their documented form",
+  "instruction": "Give LedgerTable rows of {date, description, amount} with amounts in dollars, negative for debits, and numeric dates",
+  "relevant_when": "The file renders LedgerTable",
+  "context": "Amounts are signed numbers, not strings. Dates are numeric (10/27/2026). opening and openingDate add an opening-balance row; closingLabel renames the total row.",
+  "scope": "file",
+  "scope_reason": "Each file can be judged on its own: everything the rule needs is in the file.",
+  "checklist": [
+    {
+      "name": "row-shape",
+      "rule": "Each row has date, description and amount"
+    },
+    {
+      "name": "signed-numeric-amounts",
+      "rule": "Amounts are numbers, negative for debits"
+    },
+    {
+      "name": "numeric-dates",
+      "rule": "Row dates are numeric MM/DD/YYYY"
+    }
+  ],
+  "references": [
+    {
+      "type": "file",
+      "filename": "plugins/design-system/skills/ui-components/SKILL.md",
+      "line_no": 56
+    }
+  ]
+}

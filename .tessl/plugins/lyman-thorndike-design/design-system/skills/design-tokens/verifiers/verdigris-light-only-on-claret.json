@@ -1,0 +1,21 @@
+{
+  "name": "verdigris-light only on claret",
+  "instruction": "Use verdigris-light only on claret, never on paper",
+  "relevant_when": "The file uses the verdigris-light token",
+  "context": "verdigris is for links, focus rings and positive figures on paper. verdigris-light exists only to read against claret and lacks contrast on paper.",
+  "scope": "file",
+  "scope_reason": "Each file can be judged on its own: everything the rule needs is in the file.",
+  "checklist": [
+    {
+      "name": "verdigris-light-on-claret",
+      "rule": "Every element coloured var(--verdigris-light) sits on a claret background"
+    }
+  ],
+  "references": [
+    {
+      "type": "file",
+      "filename": "plugins/design-system/skills/design-tokens/SKILL.md",
+      "line_no": 26
+    }
+  ]
+}

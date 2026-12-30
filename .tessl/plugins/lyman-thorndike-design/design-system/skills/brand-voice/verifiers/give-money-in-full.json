@@ -1,0 +1,26 @@
+{
+  "name": "Money in full, through money()",
+  "instruction": "Show money in full and exactly, formatted with the design system's money() function, on anything a client reads as a record",
+  "relevant_when": "The file displays money figures: balances, amounts, totals or prices",
+  "context": "Statements, balances and transaction amounts show every dollar and cent ('$4,218,630.12'), never '$4.2M'. money() from the design-system bundle does the formatting; AccountCard and LedgerTable format their own figures.",
+  "scope": "file",
+  "scope_reason": "Each file can be judged on its own: everything the rule needs is in the file.",
+  "checklist": [
+    {
+      "name": "no-abbreviated-money",
+      "rule": "No money figure is abbreviated with K, M or B or rounded away from its cents"
+    },
+    {
+      "name": "uses-money-formatter",
+      "rule": "Money figures rendered outside AccountCard and LedgerTable are formatted with money(), not toFixed, toLocaleString or Intl.NumberFormat",
+      "relevant_when": "The file formats money in code"
+    }
+  ],
+  "references": [
+    {
+      "type": "file",
+      "filename": "plugins/design-system/skills/brand-voice/SKILL.md",
+      "line_no": 20
+    }
+  ]
+}

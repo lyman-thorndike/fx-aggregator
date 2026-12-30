@@ -1,0 +1,21 @@
+{
+  "name": "LedgerTable not wrapped in another scroller",
+  "instruction": "Don't wrap LedgerTable in another scroller",
+  "relevant_when": "The file renders LedgerTable",
+  "context": "LedgerTable already scrolls sideways on narrow screens. An outer overflow container gives double scrollbars.",
+  "scope": "file",
+  "scope_reason": "Each file can be judged on its own: everything the rule needs is in the file.",
+  "checklist": [
+    {
+      "name": "no-wrapper-scroll",
+      "rule": "LedgerTable is not inside an element with overflow, overflow-x or overflow-y set to auto or scroll"
+    }
+  ],
+  "references": [
+    {
+      "type": "file",
+      "filename": "plugins/design-system/skills/ui-components/SKILL.md",
+      "line_no": 60
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "name": "Design-system components, not hand-built ones",
+  "instruction": "Use the design system's Button, AccountCard, LedgerTable, Wordmark and ThemeToggle instead of hand-built equivalents",
+  "relevant_when": "The file renders buttons, account summaries, transaction tables, the logo or a theme switch",
+  "context": "The components come from window.LymanThorndike in src/bundle.js. A hand-built button, card or table duplicates the system.",
+  "scope": "file",
+  "scope_reason": "Each file can be judged on its own: everything the rule needs is in the file.",
+  "checklist": [
+    {
+      "name": "uses-components",
+      "rule": "Buttons, account summaries, transaction tables, the logo and theme switches use the design-system components"
+    },
+    {
+      "name": "no-second-style",
+      "rule": "The file defines no new button, card or table style of its own"
+    }
+  ],
+  "references": [
+    {
+      "type": "file",
+      "filename": "plugins/design-system/skills/ui-components/SKILL.md",
+      "line_no": 8
+    }
+  ]
+}

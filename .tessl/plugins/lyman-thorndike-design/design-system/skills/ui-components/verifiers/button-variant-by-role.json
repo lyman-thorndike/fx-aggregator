@@ -1,0 +1,30 @@
+{
+  "name": "Button variant matches its role; Cancel is quiet",
+  "instruction": "Use secondary for real alternatives and quiet for Cancel, Back, other low-stakes actions and links in text; Cancel is always quiet",
+  "relevant_when": "The file renders Buttons",
+  "context": "secondary is outlined and reserved for genuine alternatives such as 'Request revision'. quiet is a verdigris text link.",
+  "scope": "file",
+  "scope_reason": "Each file can be judged on its own: everything the rule needs is in the file.",
+  "checklist": [
+    {
+      "name": "cancel-quiet",
+      "rule": "Every Cancel Button has variant 'quiet'",
+      "relevant_when": "The file renders a Cancel button"
+    },
+    {
+      "name": "low-stakes-quiet",
+      "rule": "Back and other low-stakes Buttons have variant 'quiet'"
+    },
+    {
+      "name": "secondary-for-alternatives",
+      "rule": "variant 'secondary' is used only for real alternatives beside the primary action"
+    }
+  ],
+  "references": [
+    {
+      "type": "file",
+      "filename": "plugins/design-system/skills/ui-components/SKILL.md",
+      "line_no": 24
+    }
+  ]
+}

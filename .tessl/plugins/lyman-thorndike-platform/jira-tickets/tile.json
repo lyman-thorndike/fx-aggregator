@@ -1,0 +1,14 @@
+{
+  "name": "lyman-thorndike-platform/jira-tickets",
+  "version": "0.2.3",
+  "summary": "Factory skills that file Tessl Findings as Jira tickets the Factory can pick up, one as it is recorded or a weekly triage of them all. One plugin serves every Jira-based factory: the site, project, issue type and Tessl assignee are inputs.",
+  "private": true,
+  "skills": {
+    "file-jira-ticket": {
+      "path": "skills/file-jira-ticket/SKILL.md"
+    },
+    "findings-triage": {
+      "path": "skills/findings-triage/SKILL.md"
+    }
+  }
+}

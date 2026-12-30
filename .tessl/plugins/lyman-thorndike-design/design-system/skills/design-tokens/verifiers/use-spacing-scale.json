@@ -1,0 +1,26 @@
+{
+  "name": "Spacing from the space-* scale",
+  "instruction": "Use the spacing steps (space-1, space-2, space-4, space-6, space-10), with page sections space-10 apart",
+  "relevant_when": "The file sets margins, paddings or gaps",
+  "context": "The scale is 4, 8, 16, 24 and 40px. 0 is fine. Literal pixel values equal to a step should still use the token.",
+  "scope": "file",
+  "scope_reason": "Each file can be judged on its own: everything the rule needs is in the file.",
+  "checklist": [
+    {
+      "name": "spacing-tokens",
+      "rule": "Margins, paddings and gaps use var(--space-*) tokens or 0"
+    },
+    {
+      "name": "sections-space-10",
+      "rule": "Page sections are separated by var(--space-10)",
+      "relevant_when": "The file lays out page sections"
+    }
+  ],
+  "references": [
+    {
+      "type": "file",
+      "filename": "plugins/design-system/skills/design-tokens/SKILL.md",
+      "line_no": 48
+    }
+  ]
+}
