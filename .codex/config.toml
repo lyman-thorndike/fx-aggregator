@@ -1,2 +1,7 @@
 [mcp_servers.LaunchDarkly]
-url = "https://mcp.launchdarkly.com/mcp"
+url = "https://launchdarkly-mcp-jqp41bege1awcemf8tlvo5o97c.mcp.gateway.context.cloud/mcp/launchdarkly"
+
+[mcp_servers.LaunchDarkly-Run]
+command = "python3"
+args = [".tessl/plugins/lyman-thorndike-platform/launchdarkly/skills/feature-flags/launchdarkly-keycard-bridge/scripts/mcp_bridge.py"]
+env_vars = ["TESSL_ID_TOKEN", "KEYCARD_CLIENT_ID", "TESSL_IDC_KEYCARD_ISSUER", "LAUNCHDARKLY_MCP_KEYCARD_RESOURCE"]

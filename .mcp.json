@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "LaunchDarkly-Run": {
+      "type": "stdio",
+      "command": "python3",
+      "args": [
+        ".tessl/plugins/lyman-thorndike-platform/launchdarkly/skills/feature-flags/launchdarkly-keycard-bridge/scripts/mcp_bridge.py"
+      ]
+    }
+  }
+}
