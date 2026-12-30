@@ -165,7 +165,11 @@ Rules for it:
 - Keep pull requests small enough to review in one sitting. If a ticket grows, split it.
 - Describe what changed and how it was tested. For API changes, include an example
   request and response.
-- CI must pass.
+- CI and review must pass before merge, but don't wait for them. Run the build and tests
+  locally before you push, open the pull request, and stop. CI takes about eight minutes,
+  most of it the native image, and the shepherd deals with failed checks and Tessl
+  Reviewer's findings after the pull request is open. A pending or failing remote check,
+  or a review that asks for changes, doesn't make an implement run a failure.
 - Don't merge your own pull request.
 
 ## Skills
