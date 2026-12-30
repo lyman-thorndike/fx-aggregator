@@ -1,6 +1,6 @@
 {
   "name": "lyman-thorndike-platform/launchdarkly",
-  "version": "1.2.0",
+  "version": "1.3.2",
   "description": "LaunchDarkly agent skills and MCP server for feature flag management, releases, AgentControl, and metrics, repackaged from launchdarkly/ai-tooling.",
   "private": true,
   "author": {
@@ -37,6 +37,10 @@
     "skills/release-autopilot/launchdarkly-automations-cleanup-settings",
     "skills/release-autopilot/launchdarkly-automations-archival-settings",
     "skills/release-autopilot/launchdarkly-release-plans",
-    "skills/feature-flags/launchdarkly-approval-requests"
-  ]
+    "skills/feature-flags/launchdarkly-approval-requests",
+    "skills/feature-flags/flag-check"
+  ],
+  "loops": {
+    "flag-check": "loops/flag-check.json"
+  }
 }

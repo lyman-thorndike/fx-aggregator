@@ -273,6 +273,69 @@ Installing the plugin doesn't turn them on. Add the groups a repository needs to
 
 The groups are `warn` because the verifiers haven't been calibrated against a real repository yet. Check the plan with `tessl change verify --dry-run --all --show-files`, sample with `tessl change verify --all --sample 5`, and raise a group to `error` once its failures are consistently real. Calibrate and run them with Tessl's default judge model: don't pass `--model`, locally or in CI, because tuning only holds for the model it was done with. The diff-scope verifiers only run against a change (`tessl change verify --base origin/main`), not with `--all`. The paths assume the plugin's files are under `.tessl/plugins/`, which is true after `tessl install`.
 
+## Flag check Loop
+
+The plugin ships a `flag-check` Loop (`loops/flag-check.json`). On every factory pull request (head branch `tessl/`, label `tessl`), when it's opened, pushed to or closed, it runs the plugin's `flag-check` skill. That skill asks `should-flag-change`, in a run that didn't write the code and without LaunchDarkly access, whether the change should ship behind a flag. It keeps one Tessl finding (tagged `flag-check`, linked to the PR) and one PR comment in step with the answer:
+
+| What the check finds | Finding | PR comment |
+| --- | --- | --- |
+| Needs a flag and has none, first time | Created, `in-progress` | Posted, with the marker that wakes the shepherd |
+| A person needs to decide | Created, `open` | Posted, without the wake marker |
+| Still unflagged on a later push | Observation added | Edited (no second wake) |
+| Flagged, or no flag needed, on a later push | Observation added, `resolved` | Marked settled |
+| Merged unflagged | Observation added, stays open for a person | Unchanged |
+| Closed without merging | Observation added, `ignored` as moot | Marked settled |
+
+Runs on one PR don't overlap, and pushes that arrive during a run fold into one follow-up run that reads the latest head. Filter Tessl's findings by the `flag-check` tag to see every PR the check caught, and which shipped unflagged.
+
+Turn it on in a repository's `tessl.json`, binding an environment that has `python3`, `git` and `gh`, and choosing the agent:
+
+```json
+{
+  "loops": {
+    "flag-check": {
+      "use": "lyman-thorndike-platform/launchdarkly#flag-check",
+      "environments": {
+        "flag-check": "<an environment with python3, git and gh>"
+      },
+      "actions": {
+        "flag-check": {
+          "agent": "codex"
+        }
+      }
+    }
+  }
+}
+```
+
+**Waking the shepherd.** On a Jira PR, the factory's shepherd acts only on the comments or reviews whose GitHub events started its run, so a `tessl action trigger` wake can't ask it to add a flag. The flag-check comment is the wake instead. It's posted by the Tessl App, and the factory's usual `pr-comment` trigger skips bot comments, so add this trigger to the Loop that holds the `shepherd` action (in the factory, `ticket-to-pr`):
+
+```json
+{
+  "pr-flag-check": {
+    "on": [
+      "github:issue_comment.created"
+    ],
+    "when": {
+      "isPullRequest": "true",
+      "event.sender.id": "{{ github.tesslApp.userId }}",
+      "event.comment.body": {
+        "matches": "<!-- tessl-flag-check:needs-flag -->"
+      }
+    },
+    "action": {
+      "use": "shepherd",
+      "inputs": {
+        "GITHUB_PR_NUMBER": "{{ event.issue.number }}",
+        "GITHUB_REPOSITORY": "{{ event.repository.full_name }}"
+      }
+    }
+  }
+}
+```
+
+The shepherd then reads the comment as feedback, checks it, and adds the flag on the PR's branch without widening the change; its push triggers the next check, which resolves the finding. The flag-check comment never ends with `<!-- tessl-factory -->`, which the shepherd would read as its own, and the shepherd's replies don't carry the wake marker, so they don't trigger it again.
+
 ## Updating from upstream
 
 Copy the skill directories listed in upstream `.claude-plugin/plugin.json` over `skills/`, update the `skills` list in `.tessl-plugin/plugin.json` if it changed, and record the new commit above.

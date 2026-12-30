@@ -1,0 +1,56 @@
+{
+  "displayName": "Flag check",
+  "description": "On every factory pull request, ask LaunchDarkly's should-flag-change, in a run that did not write the code, whether the change should ship behind a flag. Keep one flag-check Finding and one PR comment per pull request in step with the answer; the comment asks the shepherd to add the flag.",
+  "environments": {
+    "flag-check": {
+      "githubAccess": "pull-requests"
+    }
+  },
+  "actions": {
+    "flag-check": {
+      "tags": [
+        "Code Health"
+      ],
+      "skill": "#flag-check",
+      "environment": "{{ loop.environments.flag-check }}",
+      "inputs": {
+        "DRY_RUN": "false"
+      },
+      "concurrency": {
+        "keys": [
+          {
+            "key": "flag-check:{{ inputs.GITHUB_REPOSITORY }}:{{ inputs.GITHUB_PR_NUMBER }}",
+            "limit": 1
+          }
+        ],
+        "debounce": "90s"
+      }
+    }
+  },
+  "triggers": {
+    "factory-pr-changed": {
+      "on": [
+        "github:pull_request.opened",
+        "github:pull_request.synchronize",
+        "github:pull_request.closed"
+      ],
+      "when": {
+        "event.pull_request.labels.*.name": {
+          "any": {
+            "equals": "tessl"
+          }
+        },
+        "event.pull_request.head.ref": {
+          "matches": "^tessl/"
+        }
+      },
+      "action": {
+        "use": "flag-check",
+        "inputs": {
+          "GITHUB_REPOSITORY": "{{ event.repository.full_name }}",
+          "GITHUB_PR_NUMBER": "{{ event.pull_request.number }}"
+        }
+      }
+    }
+  }
+}
