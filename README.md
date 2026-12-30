@@ -124,8 +124,9 @@ flowchart LR
 
 ## Limit orders
 
-`POST /api/orders` routes a market order when `limitPrice` is absent. With a
-limit, `timeInForce` is `IOC` (the default) or `FOK`. For example:
+For a market order, omit both `limitPrice` and `timeInForce`. `POST /api/orders`
+returns HTTP 400 if you supply `timeInForce` without a limit price. With a limit,
+`timeInForce` is `IOC` (the default) or `FOK`. For example:
 
 ```json
 {"pair":"EUR/USD","side":"BUY","amount":5000000,"limitPrice":1.08530,"timeInForce":"FOK"}

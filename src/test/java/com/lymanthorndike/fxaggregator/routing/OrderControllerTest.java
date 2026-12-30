@@ -122,6 +122,12 @@ class OrderControllerTest {
 				{"pair":"EUR/USD","side":"BUY","amount":1.001}
 				""", """
 				{"pair":"EUR/USD","side":"BID","amount":10}
+				""", """
+				{"pair":"EUR/USD","side":"BUY","amount":1,"timeInForce":"FOK"}
+				""", """
+				{"pair":"EUR/USD","side":"BUY","amount":1,"timeInForce":"IOC"}
+				""", """
+				{"pair":"EUR/USD","side":"BUY","amount":1,"timeInForce":"UNKNOWN"}
 				""" }) {
 			mvc.perform(post("/api/orders").contentType(MediaType.APPLICATION_JSON).content(request))
 				.andExpect(status().isBadRequest());

@@ -55,6 +55,7 @@ class OrderController {
 				|| ticket.amount() == null || ticket.amount().signum() <= 0
 				|| ticket.amount().precision() - (long) ticket.amount().scale() > 15
 				|| ticket.amount().stripTrailingZeros().scale() > 2
+				|| ticket.limitPrice() == null && ticket.timeInForce() != null
 				|| ticket.client() != null && ticket.client().length() > 100) {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
 		}
