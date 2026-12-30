@@ -6,6 +6,7 @@ const dialog = document.querySelector('dialog');
 const depth = document.querySelector('#depth');
 const tiles = new Map();
 const histories = new Map();
+const historySeconds = 600;
 const providers = new Map();
 let session;
 let idleTimer;
@@ -210,12 +211,14 @@ function drawHistory(tile, samples) {
     `Min ${min.toFixed(1)} · Max ${max.toFixed(1)}` : 'No spread';
   let path = '';
   let gap = true;
-  samples.forEach(({ spreadPips }, index) => {
+  const end = Date.parse(samples.at(-1)?.timestamp);
+  samples.forEach(({ timestamp, spreadPips }) => {
     if (spreadPips == null) {
       gap = true;
       return;
     }
-    const x = 300 * index / Math.max(1, samples.length - 1);
+    const ageSeconds = (end - Date.parse(timestamp)) / 1000;
+    const x = 300 * (1 - ageSeconds / (historySeconds - 1));
     const y = max === min ? 24 : 45 - 42 * (spreadPips - min) / (max - min);
     path += `${gap ? 'M' : 'L'}${x.toFixed(2)} ${y.toFixed(2)}`;
     if (gap) path += 'h0';
@@ -232,7 +235,7 @@ async function refreshHistory({ pair, spreadSample }, signal) {
   if (last && last.timestamp === spreadSample.timestamp) return;
   if (last && Date.parse(spreadSample.timestamp) - Date.parse(last.timestamp) === 1000) {
     samples.push(spreadSample);
-    if (samples.length > 600) samples.shift();
+    if (samples.length > historySeconds) samples.shift();
   } else {
     histories.set(pair, null);
     try {
@@ -324,7 +327,7 @@ async function refreshScores(signal) {
   if (!signal.aborted) setTimeout(() => refreshScores(signal), 1000);
 }
 
-async function snapshot(signal) {
+async function snapshot(signal, scheduled = performance.now()) {
   if (signal.aborted) return;
   try {
     const [books, firms] = await Promise.all([get('/api/book'), providers.size ? [] : get('/api/providers')]);
@@ -341,7 +344,9 @@ async function snapshot(signal) {
     if (!stream) feed.textContent = 'Prices unavailable. Retrying.';
     legend.replaceChildren(element('li', 'Provider status unavailable. Retrying.'));
   }
-  setTimeout(() => snapshot(signal), 1000);
+  const now = performance.now();
+  const next = Math.max(scheduled + 1000, now);
+  setTimeout(() => snapshot(signal, next), next - now);
 }
 
 function pause() {

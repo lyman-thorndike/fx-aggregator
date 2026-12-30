@@ -48,6 +48,9 @@ final class SpreadHistory {
 	private void advance(CurrencyPair pair, ArrayDeque<Sample> window) {
 		long now = clock.instant().getEpochSecond();
 		long first = Math.max(Math.min(started, now), now - WINDOW + 1);
+		if (!window.isEmpty() && window.getLast().timestamp().getEpochSecond() > now) {
+			window.clear();
+		}
 		while (!window.isEmpty() && window.getFirst().timestamp().getEpochSecond() < first) {
 			window.removeFirst();
 		}

@@ -39,6 +39,19 @@ class SpreadHistoryTest {
 	}
 
 	@Test
+	void rebuildsTheWindowWhenTheClockMovesBackAfterEviction() {
+		when(clock.instant()).thenReturn(START);
+		var history = new SpreadHistory(clock, (pair, at) -> TopOfBook.of(pair, Optional.empty(), Optional.empty()));
+		when(clock.instant()).thenReturn(START.plusSeconds(900));
+		history.latest(EUR_USD);
+		when(clock.instant()).thenReturn(START.plusSeconds(870));
+		assertEquals(START.plusSeconds(870), history.latest(EUR_USD).timestamp());
+		var samples = history.samples(EUR_USD);
+		assertEquals(600, samples.size());
+		assertEquals(START.plusSeconds(271), samples.getFirst().timestamp());
+	}
+
+	@Test
 	void keepsTheLastSixHundredSecondsPerPairEvenAfterIdleTime() {
 		when(clock.instant()).thenReturn(START);
 		var history = new SpreadHistory(clock, (pair, at) -> pair == USD_JPY
