@@ -81,6 +81,27 @@ li span { display: block; color: var(--ink-muted); font-weight: 400; margin-bott
 dialog { width: 94%; max-height: 94%; }
 dialog::backdrop { background: var(--paper); opacity: .8; }
 form button { padding: var(--space-1) var(--space-4); }
+#ticket {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: var(--space-4);
+  padding-block: var(--space-4);
+  margin-block: var(--space-4);
+  border-block: 1px solid var(--hairline);
+}
+#ticket label { display: grid; gap: var(--space-1); color: var(--ink-muted); }
+#ticket input, #ticket select {
+  font: inherit;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--granite);
+  padding: var(--space-2);
+}
+#ticket button { padding-block: var(--space-2); }
+#ticket input[type=number], #result td:nth-last-child(-n+2) { text-align: right; font-variant-numeric: tabular-nums; }
+#result { overflow-x: auto; }
+#result table { margin-top: var(--space-2); width: 100%; white-space: nowrap; }
 #depth { grid-template-columns: repeat(2, 1fr); margin-bottom: 0; }
 table { border-collapse: collapse; text-align: left; }
 td { font-variant-numeric: tabular-nums; }

@@ -12,6 +12,7 @@ import com.lymanthorndike.fxaggregator.provider.ProviderConfig;
  * @param id the provider's id
  * @param name the provider's name
  * @param quoteIdPrefix the start of each quote ID
+ * @param tolerance hundredths of a pip of adverse movement allowed during last look
  * @param config the configuration the rest of the service sees
  * @param spreadPips the typical top-of-book spread
  * @param spreadVariationPips how far the spread wanders either side of typical
@@ -28,6 +29,7 @@ record Personality(
 		String id,
 		String name,
 		String quoteIdPrefix,
+		int tolerance,
 		ProviderConfig config,
 		double spreadPips,
 		double spreadVariationPips,

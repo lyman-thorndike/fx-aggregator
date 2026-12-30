@@ -8,9 +8,9 @@ import com.lymanthorndike.fxaggregator.pair.CurrencyPair;
 import com.lymanthorndike.fxaggregator.provider.LiquidityProvider;
 import com.lymanthorndike.fxaggregator.provider.ProviderRegistry;
 
-record Books(ProviderRegistry registry, Clock clock) {
+public record Books(ProviderRegistry registry, Clock clock) {
 
-	AggregatedBook snapshot(CurrencyPair pair) {
+	public AggregatedBook snapshot(CurrencyPair pair) {
 		List<BookSource> sources = new ArrayList<>();
 		for (LiquidityProvider provider : registry.all()) {
 			if (provider.pairs().contains(pair)) {

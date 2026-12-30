@@ -89,11 +89,71 @@ function levels(pair, title, rows) {
   return table;
 }
 
+function showOrder(result, order) {
+  const { pair, id, status, filledAmount, vwap, attempts } = order;
+  const average = vwap == null ? 'No fills' : `VWAP ${price(pair, vwap)}`;
+  const filled = filledAmount.toLocaleString('en-US');
+  const summary = `${id} · ${order.side.toLowerCase()} ${pair} · ${status.toLowerCase().replaceAll('_', ' ')} · ${filled} ${pair.slice(0, 3)} · ${average}`;
+  result.replaceChildren(element('strong', summary));
+  if (!attempts.length) return;
+  const table = document.createElement('table');
+  const heading = table.createTHead().insertRow();
+  for (const label of ['Amount', 'Shown', 'Provider', 'Hold', 'Outcome', 'Fill', 'Slippage']) {
+    heading.append(element('th', label));
+  }
+  const body = table.createTBody();
+  for (const attempt of attempts) {
+    const row = body.insertRow();
+    row.insertCell().textContent = attempt.amount.toLocaleString('en-US');
+    row.insertCell().textContent = price(pair, attempt.shownPrice);
+    row.insertCell().textContent = providers.get(attempt.provider)?.name ?? attempt.provider;
+    row.insertCell().textContent = `${attempt.holdMillis} ms`;
+    row.insertCell().textContent = attempt.accepted ? 'Filled' : 'Rejected';
+    row.insertCell().textContent = attempt.accepted ? price(pair, attempt.fillPrice) : '';
+    row.insertCell().textContent = attempt.accepted ? price(pair, attempt.slippage) : '';
+  }
+  result.append(table);
+}
+
+function prepareTicket(pair) {
+  const ticket = document.querySelector('#ticket');
+  const result = document.createElement('div');
+  document.querySelector('#result').replaceChildren(result);
+  document.querySelector('#amount-label').textContent = `Amount (${pair.slice(0, 3)})`;
+  ticket.reset();
+  ticket.querySelector('button').disabled = false;
+  ticket.onsubmit = async event => {
+    event.preventDefault();
+    const fields = Object.fromEntries(new FormData(ticket));
+    const submit = ticket.querySelector('button');
+    if (submit.disabled) return;
+    submit.disabled = true;
+    result.textContent = 'Submitting order';
+    try {
+      const response = await fetch('/api/orders', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ pair, ...fields, client: fields.client.trim() || null })
+      });
+      if (response.status === 400) {
+        result.textContent = 'Check the order details.';
+        return;
+      }
+      if (!response.ok) throw new Error();
+      showOrder(result, await response.json());
+    } catch {
+      result.textContent = 'Order status unavailable. Check the order before submitting again.';
+    } finally {
+      if (result.isConnected) submit.disabled = false;
+    }
+  };
+}
+
 function openLadder(pair) {
   if (!session) return;
   const { signal } = session;
   const status = dialog.querySelector('p');
   document.querySelector('#pair').textContent = `${pair} ladder`;
+  prepareTicket(pair);
   depth.replaceChildren();
   status.textContent = 'Loading prices';
   dialog.showModal();

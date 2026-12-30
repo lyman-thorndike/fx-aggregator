@@ -13,6 +13,8 @@ import com.lymanthorndike.fxaggregator.provider.Ladder;
 import com.lymanthorndike.fxaggregator.provider.LiquidityProvider;
 import com.lymanthorndike.fxaggregator.provider.ProviderConfig;
 import com.lymanthorndike.fxaggregator.provider.Quote;
+import com.lymanthorndike.fxaggregator.provider.ExecutionStyle;
+import com.lymanthorndike.fxaggregator.routing.Side;
 
 /**
  * A mock liquidity provider: it quotes ladders around the shared {@link MarketModel} mid
@@ -59,6 +61,17 @@ final class MockLiquidityProvider implements LiquidityProvider {
 	@Override
 	public ProviderConfig config() {
 		return personality.config();
+	}
+
+	@Override
+	public boolean accepts(CurrencyPair pair, Side side, Instant submittedAt) {
+		if (config().execution() == ExecutionStyle.FIRM) {
+			return true;
+		}
+		var before = market.mid(pair, submittedAt);
+		var after = market.mid(pair, submittedAt.plus(config().typicalHoldTime()));
+		var tolerance = BigDecimal.valueOf(personality.tolerance(), pair.scale() + 1);
+		return side.cost(before, after).compareTo(tolerance) <= 0;
 	}
 
 	@Override
