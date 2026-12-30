@@ -133,7 +133,32 @@ before placing an order. The browser remembers the ID across reloads.
 Missing or unknown IDs return 400 with a `detail` message. The order response and
 `GET /api/orders/{id}` include the selected `client` with its ID, name, type and tier.
 
-## Market order limits
+## Limit orders
+
+For a market order, omit both `limitPrice` and `timeInForce`. `POST /api/orders`
+returns HTTP 400 if you supply `timeInForce` without a limit price. With a limit,
+`timeInForce` is `IOC` (the default) or `FOK`. For example:
+
+```json
+{"pair":"EUR/USD","side":"BUY","amount":5000000,"clientId":"FXA-CLI-000001","limitPrice":1.08530,"timeInForce":"FOK"}
+```
+
+Buys take asks at or below the limit. Sells take bids at or above it. The
+router checks each refreshed book, including after a rejection. A buy more
+than 100 pips below the best ask or a sell more than 100 pips above the best
+bid returns HTTP 400. Prices must be positive and fit the pair's precision.
+
+IOC keeps fills and cancels the remainder. FOK sends no request if the initial
+eligible depth cannot cover the order. It checks depth again before each retry.
+Provider decisions in this service are provisional for FOK: if the route cannot
+finish, no fills are committed. An accepted request then has a null `fillPrice`
+and `slippage`. A real provider would need to support conditional execution.
+
+Limit orders report `cancelledAmount` and `unfilledReason` (insufficient liquidity,
+last-look rejection or routing limit). Fully cancelled orders have status
+`CANCELLED`; partially filled IOC orders have status `PARTIALLY_FILLED`.
+
+## Routing limits
 
 `POST /api/orders` accepts up to eight concurrent routes per instance. Additional
 submissions return HTTP 503 without entering the book or waiting for a slot.

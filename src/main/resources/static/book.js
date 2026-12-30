@@ -98,6 +98,17 @@ function showOrder(result, order) {
   const filled = filledAmount.toLocaleString('en-US');
   const summary = `${id} · ${order.client.name} · ${order.side.toLowerCase()} ${pair} · ${status.toLowerCase().replaceAll('_', ' ')} · ${filled} ${pair.slice(0, 3)} · ${average}`;
   result.replaceChildren(element('strong', summary));
+  if (order.limitPrice != null) {
+    result.append(element('p', `${order.timeInForce} · Limit ${price(pair, order.limitPrice)}`));
+    if (order.cancelledAmount > 0) {
+      const reasons = {
+        INSUFFICIENT_LIQUIDITY: 'Insufficient liquidity at the limit or better.',
+        LAST_LOOK_REJECT: 'A provider rejected the request.'
+      };
+      const cancelled = order.cancelledAmount.toLocaleString('en-US');
+      result.append(element('p', `Cancelled ${cancelled} ${pair.slice(0, 3)}. ${reasons[order.unfilledReason] ?? ''}`));
+    }
+  }
   if (order.routingLimitReached) result.append(element('p', 'Routing stopped at the order’s attempt limit.'));
   if (!attempts.length) return;
   const table = document.createElement('table');
@@ -112,9 +123,9 @@ function showOrder(result, order) {
     row.insertCell().textContent = price(pair, attempt.shownPrice);
     row.insertCell().textContent = providers.get(attempt.provider)?.name ?? attempt.provider;
     row.insertCell().textContent = `${attempt.holdMillis} ms`;
-    row.insertCell().textContent = attempt.accepted ? 'Filled' : 'Rejected';
-    row.insertCell().textContent = attempt.accepted ? price(pair, attempt.fillPrice) : '';
-    row.insertCell().textContent = attempt.accepted ? price(pair, attempt.slippage) : '';
+    row.insertCell().textContent = !attempt.accepted ? 'Rejected' : attempt.fillPrice == null ? 'Cancelled' : 'Filled';
+    row.insertCell().textContent = attempt.fillPrice == null ? '' : price(pair, attempt.fillPrice);
+    row.insertCell().textContent = attempt.slippage == null ? '' : price(pair, attempt.slippage);
   }
   result.append(table);
 }
@@ -158,9 +169,14 @@ function prepareTicket(pair) {
   document.querySelector('#amount-label').textContent = `Amount (${pair.slice(0, 3)})`;
   ticket.reset();
   updateClient();
+  const { limitPrice, timeInForce } = ticket.elements;
+  limitPrice.min = limitPrice.step = pair.endsWith('JPY') ? '0.001' : '0.00001';
+  timeInForce.disabled = true;
+  limitPrice.oninput = () => { timeInForce.disabled = !limitPrice.value; };
   ticket.onsubmit = async event => {
     event.preventDefault();
     const fields = Object.fromEntries(new FormData(ticket));
+    if (!fields.limitPrice) delete fields.limitPrice;
     if (submitting || !picker.value) return;
     submitting = true;
     submit.disabled = true;
