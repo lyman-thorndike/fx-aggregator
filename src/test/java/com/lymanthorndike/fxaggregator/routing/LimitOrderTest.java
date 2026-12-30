@@ -25,6 +25,7 @@ import com.lymanthorndike.fxaggregator.provider.LiquidityKind;
 import com.lymanthorndike.fxaggregator.provider.ProviderRegistry;
 import com.lymanthorndike.fxaggregator.provider.Quote;
 import com.lymanthorndike.fxaggregator.routing.Order.TimeInForce;
+import com.lymanthorndike.fxaggregator.scorecard.Scorecards;
 
 class LimitOrderTest {
 	private static final Clock CLOCK = Clock.fixed(Instant.parse("2026-03-10T13:00:00Z"), ZoneOffset.UTC);
@@ -42,7 +43,7 @@ class LimitOrderTest {
 		var router = new OrderRouter(new BestPrice(), (level, direction, amount) -> {
 			assertTrue(size <= 2 || policy != TimeInForce.FOK, "Insufficient depth must not reach a provider");
 			assertNotEquals("c", level.quoteId());
-			return new OrderRouter.Decision(20, !rejectSecond || !level.quoteId().equals("b"));
+			return new OrderRouter.Decision(20, !rejectSecond || !level.quoteId().equals("b"), CLOCK.instant());
 		});
 		return router.route("FXA-ORD-000001", book, () -> book, side, BigDecimal.valueOf(size), null, limit, policy);
 	}
@@ -81,6 +82,13 @@ class LimitOrderTest {
 				assertEquals(BigDecimal.TWO, order.cancelledAmount());
 				assertNull(order.vwap());
 				assertTrue(order.attempts().stream().allMatch(attempt -> attempt.fillPrice() == null));
+				var books = new Books(new ProviderRegistry(MockProviders.create(CLOCK)), CLOCK);
+				var scores = new Scorecards(List.of("cedar"), CLOCK, books::snapshot);
+				scores.record(order);
+				var metrics = scores.snapshot().getFirst().overall();
+				assertEquals(0, metrics.fills());
+				assertEquals(new BigDecimal("50.0"), metrics.rejectPercent());
+				assertNull(metrics.slippagePips());
 			} else {
 				assertEquals(BigDecimal.ONE, order.filledAmount());
 			}
@@ -98,7 +106,7 @@ class LimitOrderTest {
 		}).toList();
 		var router = new OrderRouter(new BestPrice(), (level, side, size) -> {
 			assertEquals("first", level.quoteId());
-			return new OrderRouter.Decision(20, false);
+			return new OrderRouter.Decision(20, false, CLOCK.instant());
 		});
 		for (var policy : TimeInForce.values()) {
 			var order = router.route("FXA-ORD-000002", books.getFirst(), books::getLast, Side.SELL,
@@ -112,7 +120,8 @@ class LimitOrderTest {
 	void rejectsBeyondOneHundredPipsButAllowsTheBoundary() throws Exception {
 		var providers = new ProviderRegistry(MockProviders.create(CLOCK));
 		var books = new Books(providers, CLOCK);
-		var mvc = MockMvcBuilders.standaloneSetup(new OrderController(books, providers, CLOCK)).build();
+		var scores = new Scorecards(providers.all().stream().map(provider -> provider.id()).toList(), CLOCK, books::snapshot);
+		var mvc = MockMvcBuilders.standaloneSetup(new OrderController(books, providers, CLOCK, scores)).build();
 		for (var pair : List.of(PAIR, CurrencyPair.EUR_USD)) {
 			var top = books.snapshot(pair).topOfBook();
 			for (var side : Side.values()) {

@@ -28,6 +28,8 @@ public interface LiquidityProvider {
 	 */
 	Optional<Ladder> ladder(CurrencyPair pair);
 
+	Optional<Ladder> ladder(CurrencyPair pair, Instant asOf);
+
 	boolean accepts(CurrencyPair pair, Side side, Instant submittedAt);
 
 }

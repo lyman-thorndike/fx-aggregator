@@ -2,6 +2,7 @@ package com.lymanthorndike.fxaggregator.routing;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -25,7 +26,7 @@ record OrderRouter(RoutingStrategy strategy, Execution execution) {
 		Decision request(BookLevel level, Side side, BigDecimal amount) throws InterruptedException;
 	}
 
-	record Decision(long holdMillis, boolean accepted) {}
+	record Decision(long holdMillis, boolean accepted, Instant decidedAt) {}
 
 	Order route(String id, Supplier<AggregatedBook> snapshots, Side side, BigDecimal amount, String client) throws InterruptedException {
 		return route(id, snapshots.get(), snapshots, side, amount, client, null, null);
@@ -82,7 +83,8 @@ record OrderRouter(RoutingStrategy strategy, Execution execution) {
 			boolean filled = decision.accepted();
 			consecutiveRejects = filled ? 0 : consecutiveRejects + 1;
 			attempts.add(new Attempt(level.providerId(), level.quoteId(), take, level.price(), decision.holdMillis(),
-					filled, filled ? level.price() : null, original, filled ? side.cost(original, level.price()) : null));
+					filled, filled ? level.price() : null, original, filled ? side.cost(original, level.price()) : null,
+					decision.decidedAt()));
 			remaining.put(new QuoteKey(level.providerId(), level.quoteId()),
 					filled ? level.amount().subtract(take) : BigDecimal.ZERO);
 			if (filled) {
@@ -94,7 +96,8 @@ record OrderRouter(RoutingStrategy strategy, Execution execution) {
 		if (timeInForce == TimeInForce.FOK && left.signum() > 0) {
 			left = amount;
 			attempts.replaceAll(attempt -> new Attempt(attempt.provider(), attempt.quoteId(), attempt.amount(),
-					attempt.shownPrice(), attempt.holdMillis(), attempt.accepted(), null, attempt.originalPrice(), null));
+					attempt.shownPrice(), attempt.holdMillis(), attempt.accepted(), null, attempt.originalPrice(), null,
+					attempt.decidedAt()));
 		}
 		var filled = amount.subtract(left);
 		var empty = limitPrice == null ? Status.REJECTED : Status.CANCELLED;
