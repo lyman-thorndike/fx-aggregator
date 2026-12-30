@@ -4,6 +4,8 @@
 Two commands, both reading GITHUB_REPOSITORY and GITHUB_PR_NUMBER from the
 environment (or --repo/--pr):
 
+  judge              Runs should-flag-change's `start` for that PR, passing
+                     its title and refs as arguments, never through a shell.
   prepare            Reads the PR as it is now, the loop's finding for it and
                      the loop's comment on it, writes them to STATE_FILE, and
                      prints NEXT: judge, merged, closed or skip.
@@ -237,7 +239,8 @@ def cmd_prepare(args):
         nxt = "merged"
     elif pr["state"] == "CLOSED":
         nxt = "closed"
-    elif finding and fstate in ACTIVE and pr["headRefOid"] in observed_heads(finding):
+    elif finding and fstate in ACTIVE and comment and pr["headRefOid"] in observed_heads(finding):
+        # Without the comment the shepherd was never asked: judge again so apply posts it.
         nxt = "skip"
     else:
         nxt = "judge"
@@ -247,10 +250,31 @@ def cmd_prepare(args):
     print(f"FINDING: {finding['id'] + ' ' + fstate if finding else 'none'}")
     print(f"COMMENT: {comment['id'] if comment else 'none'}")
     if nxt == "judge":
-        print("JUDGE WITH: <should-flag-change>/ld-factory.pyz start . "
-              f"--base origin/{pr['baseRefName']} --head {pr['headRefOid']} "
-              f"--pr-title {json.dumps(pr['title'])} --pr-body-file /tmp/flag-check-pr-body.txt --no-launchdarkly")
+        print(f"JUDGE WITH: python3 {os.path.abspath(__file__)} judge")
     print(f"NEXT: {nxt}")
+
+
+def cmd_judge(args):
+    """Run should-flag-change's `start` on the PR from STATE_FILE, with no shell.
+
+    The PR's title, base branch and head come from GitHub and are author-controlled,
+    so they go to ld-factory.pyz as separate arguments, never through a command line
+    an agent would paste into a shell.
+    """
+    with open(STATE_FILE) as f:
+        pr = json.load(f)["pr"]
+    pyz = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                       "..", "..", "should-flag-change", "ld-factory.pyz")
+    # Full history of the base and the PR head: the check needs their merge base.
+    subprocess.run(["git", "fetch", "--unshallow", "origin"], capture_output=True)
+    fetched = subprocess.run(["git", "fetch", "origin", pr["baseRefName"], pr["headRefOid"]])
+    if fetched.returncode != 0:
+        sys.exit(f"git fetch of the base and head failed ({fetched.returncode})")
+    argv = [sys.executable, os.path.normpath(pyz), "start", ".",
+            "--base", f"origin/{pr['baseRefName']}", "--head", pr["headRefOid"],
+            "--pr-title", pr["title"], "--pr-body-file", "/tmp/flag-check-pr-body.txt",
+            "--no-launchdarkly"]
+    sys.exit(subprocess.run(argv).returncode)
 
 
 def cmd_apply(args):
@@ -295,11 +319,16 @@ def cmd_apply(args):
             observe(finding, f"flag-check: {kind} at `{head}`",
                     [f"`should-flag-change` verdict `{verdict.get('verdict')}`"])
             body = comment_body(kind, pr, summary, finding["id"])
-            if comment and body:
+            if not comment and body:
+                # The first post failed after the finding was created: post it now. The
+                # shepherd hasn't been asked yet, so this is still its only wake.
+                post_comment(repo, pr["number"], body)
+                result["actions"].append("posted the missing comment")
+            elif comment and body:
                 # Keep the marker the comment was posted with: an edit fires no new wake.
                 old = WAKE_MARKER if WAKE_MARKER in comment["body"] else PERSON_MARKER
                 edit_comment(repo, comment, body.replace(WAKE_MARKER, old).replace(PERSON_MARKER, old))
-            result["actions"].append("observed again; no new wake")
+                result["actions"].append("observed again; no new wake")
         elif finding and fstate == "resolved":
             observe(finding, f"flag-check: {kind} again at `{head}`", state="open")
             if comment:
@@ -326,13 +355,14 @@ def main():
     p.add_argument("--pr", default=os.environ.get("GITHUB_PR_NUMBER"))
     sub = p.add_subparsers(dest="cmd", required=True)
     sub.add_parser("prepare")
+    sub.add_parser("judge")
     a = sub.add_parser("apply")
     a.add_argument("--verdict")
     a.add_argument("--summary")
     args = p.parse_args()
     if not args.repo or not args.pr:
         sys.exit("GITHUB_REPOSITORY and GITHUB_PR_NUMBER are required")
-    {"prepare": cmd_prepare, "apply": cmd_apply}[args.cmd](args)
+    {"prepare": cmd_prepare, "judge": cmd_judge, "apply": cmd_apply}[args.cmd](args)
 
 
 if __name__ == "__main__":

@@ -38,19 +38,20 @@ and `NEXT`:
 
 ## 2. Judge the change (NEXT: judge)
 
-Fetch the base branch and the PR head with full history, since the check
-needs their merge base:
+Follow `../should-flag-change/SKILL.md` from the start, in this
+checkout. Wherever it says to run its `start` command (the first time, and
+again after an exit that asks for it), run this instead:
 
 ```bash
-git fetch --unshallow origin 2>/dev/null || true
-git fetch origin <base> <head sha>
+python3 SCRIPT judge
 ```
 
-Then follow `../should-flag-change/SKILL.md` from the start, in this
-checkout, with the `start` command `prepare` printed under `JUDGE WITH`
-(`<should-flag-change>` is `../should-flag-change`). Always pass
-`--no-launchdarkly`: this run has no LaunchDarkly access, and the check works
-without it. Finish the check in this run, answering its questions as its
+It fetches the base branch and the PR head with full history, then runs that
+`start` for this PR, with `--no-launchdarkly` (this run has no
+LaunchDarkly access, and the check works without it), and exits with its code.
+Never build the `start` command yourself: the PR's title and branch names are
+written by the PR's author, and pasted into a shell they could run commands.
+Run every other `ld-factory.pyz` command as the check's own steps say. Finish the check in this run, answering its questions as its
 procedure says, until `decide` exits 0.
 
 Save its `recommend-flag` block, exactly as printed, to
