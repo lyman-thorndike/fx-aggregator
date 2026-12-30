@@ -85,6 +85,428 @@
         "verifiers": {
           "load-assets-in-order": {
             "level": "error"
+  "dependencies": {},
+  "loops": {
+    "learn-from-past-work": {
+      "displayName": "Learn from past work",
+      "actions": {
+        "review-feedback": {
+          "description": "Learn from review feedback",
+          "skill": "tessl/learn-from-past-work#learn-from-review-feedback",
+          "agent": "claude",
+          "model": "claude-opus-5-5",
+          "effort": "medium",
+          "inputs": {
+            "orgId": "01a17f18-007a-7482-9976-5a889bb00fdd",
+            "projectId": "01a2c790-71b1-72c9-834d-dd8b73393cdf"
+          },
+          "tags": [
+            "Learn from past work"
+          ]
+        },
+        "review-lenses": {
+          "description": "Tune Review Lenses",
+          "skill": "tessl/learn-from-past-work#tune-review-lenses",
+          "agent": "claude",
+          "model": "claude-opus-5-5",
+          "effort": "medium",
+          "inputs": {
+            "orgId": "01a17f18-007a-7482-9976-5a889bb00fdd",
+            "projectId": "01a2c790-71b1-72c9-834d-dd8b73393cdf"
+          },
+          "tags": [
+            "Learn from past work"
+          ]
+        },
+        "agent-runs": {
+          "description": "Learn from agent runs",
+          "skill": "tessl/learn-from-past-work#learn-from-agent-runs",
+          "environment": "improve-lyman-thorndike-markets-fx-aggregator-73393cdf-agent-retro",
+          "agent": "claude",
+          "model": "claude-opus-5-5",
+          "effort": "medium",
+          "inputs": {
+            "orgId": "01a17f18-007a-7482-9976-5a889bb00fdd",
+            "projectId": "01a2c790-71b1-72c9-834d-dd8b73393cdf",
+            "windowDays": "1"
+          },
+          "tags": [
+            "Learn from past work"
+          ]
+        },
+        "findings-to-tickets": {
+          "description": "Turn findings into tickets",
+          "skill": "tessl/learn-from-past-work#findings-triage",
+          "environment": "fx-aggregator-jira-implement",
+          "agent": "claude",
+          "model": "claude-opus-5-5",
+          "effort": "medium",
+          "inputs": {
+            "orgId": "01a17f18-007a-7482-9976-5a889bb00fdd",
+            "projectId": "01a2c790-71b1-72c9-834d-dd8b73393cdf"
+          },
+          "concurrency": {
+            "keys": [
+              {
+                "key": "turn-findings-into-tickets",
+                "limit": 1
+              }
+            ]
+          },
+          "tags": [
+            "Learn from past work"
+          ]
+        }
+      },
+      "schedules": {
+        "learn-from-review-feedback": {
+          "cron": "0 9 * * *",
+          "action": "review-feedback"
+        },
+        "tune-review-lenses": {
+          "cron": "0 9 * * 1",
+          "action": "review-lenses"
+        },
+        "learn-from-agent-runs": {
+          "cron": "0 9 * * *",
+          "action": "agent-runs"
+        },
+        "turn-findings-into-tickets": {
+          "cron": "0 9 * * 2",
+          "action": "findings-to-tickets"
+        }
+      }
+    },
+    "ticket-to-pr": {
+      "displayName": "Ticket to PR",
+      "actions": {
+        "implement": {
+          "skill": "tessl/factory#implement-jira",
+          "environment": "fx-aggregator-jira-implement",
+          "tags": [
+            "Ticket to PR"
+          ],
+          "concurrency": {
+            "keys": [
+              {
+                "key": "implement:jira-issue:{{ inputs.JIRA_SITE_CLOUD_ID }}:{{ inputs.JIRA_ISSUE_ID }}",
+                "limit": 1
+              }
+            ]
+          },
+          "agent": "claude",
+          "model": "claude-opus-5-5"
+        },
+        "shepherd": {
+          "skill": "tessl/factory#shepherd",
+          "environment": "fx-aggregator-jira-review-responder",
+          "tags": [
+            "Ticket to PR"
+          ],
+          "concurrency": {
+            "keys": [
+              {
+                "key": "github:pr:{{ inputs.GITHUB_REPOSITORY }}:{{ inputs.GITHUB_PR_NUMBER }}",
+                "limit": 1
+              }
+            ],
+            "debounce": "90s"
+          },
+          "agent": "claude",
+          "model": "claude-opus-5-5"
+        },
+        "sweep": {
+          "skill": "tessl/factory#merge-conflict-sweep",
+          "environment": "fx-aggregator-jira-conflict-sweep",
+          "inputs": {
+            "GITHUB_AUTHOR_IDS": "{{ github.tesslApp.userId }}",
+            "FIXER_ACTION": "shepherd"
+          },
+          "timeout": "2h",
+          "tags": [
+            "Ticket to PR"
+          ],
+          "agent": "claude",
+          "model": "claude-sonnet-5-5"
+        },
+        "jira-follow-ticket-changes": {
+          "skill": "tessl/factory#follow-ticket-changes",
+          "environment": "fx-aggregator-jira-close-follower",
+          "tags": [
+            "Ticket to PR"
+          ],
+          "agent": "claude",
+          "model": "claude-haiku-5-5"
+        }
+      },
+      "triggers": {
+        "issue-assigned": {
+          "on": [
+            "jira:message.sent"
+          ],
+          "when": {
+            "event.data.invocationType": "ISSUE_ASSIGNMENT"
+          },
+          "concurrency": {
+            "debounce": "10s"
+          },
+          "action": {
+            "use": "implement",
+            "inputs": {
+              "JIRA_SITE_CLOUD_ID": "{{ event.site.cloudId }}",
+              "JIRA_ISSUE_ID": "{{ event.data.issue.id }}",
+              "JIRA_ISSUE_KEY": "{{ event.data.issue.fields.key }}"
+            }
+          }
+        },
+        "issue-launched": {
+          "on": [
+            "jira:message.sent"
+          ],
+          "when": {
+            "event.data.invocationType": "ISSUE_MANUAL_TRIGGER"
+          },
+          "action": {
+            "use": "implement",
+            "inputs": {
+              "JIRA_SITE_CLOUD_ID": "{{ event.site.cloudId }}",
+              "JIRA_ISSUE_ID": "{{ event.data.issue.id }}",
+              "JIRA_ISSUE_KEY": "{{ event.issue.key }}"
+            }
+          }
+        },
+        "pr-review": {
+          "on": [
+            "github:pull_request_review.submitted"
+          ],
+          "when": {
+            "event.pull_request.labels.*.name": {
+              "any": {
+                "equals": "tessl"
+              }
+            },
+            "event.pull_request.head.ref": {
+              "matches": "^tessl/"
+            },
+            "event.sender.id": {
+              "not": {
+                "equals": "{{ github.tesslApp.userId }}"
+              }
+            }
+          },
+          "action": {
+            "use": "shepherd",
+            "inputs": {
+              "GITHUB_PR_NUMBER": "{{ event.pull_request.number }}",
+              "GITHUB_REPOSITORY": "{{ event.repository.full_name }}"
+            }
+          }
+        },
+        "pr-review-comment": {
+          "on": [
+            "github:pull_request_review_comment.created"
+          ],
+          "when": {
+            "event.pull_request.labels.*.name": {
+              "any": {
+                "equals": "tessl"
+              }
+            },
+            "event.pull_request.head.ref": {
+              "matches": "^tessl/"
+            },
+            "event.sender.type": {
+              "not": {
+                "equals": "Bot"
+              }
+            }
+          },
+          "action": {
+            "use": "shepherd",
+            "inputs": {
+              "GITHUB_PR_NUMBER": "{{ event.pull_request.number }}",
+              "GITHUB_REPOSITORY": "{{ event.repository.full_name }}"
+            }
+          }
+        },
+        "pr-comment": {
+          "on": [
+            "github:issue_comment.created"
+          ],
+          "when": {
+            "isPullRequest": "true",
+            "event.issue.labels.*.name": {
+              "any": {
+                "equals": "tessl"
+              }
+            },
+            "event.sender.type": {
+              "not": {
+                "equals": "Bot"
+              }
+            }
+          },
+          "action": {
+            "use": "shepherd",
+            "inputs": {
+              "GITHUB_PR_NUMBER": "{{ event.issue.number }}",
+              "GITHUB_REPOSITORY": "{{ event.repository.full_name }}"
+            }
+          }
+        },
+        "pr-checks-failed": {
+          "on": [
+            "github:check_run.completed"
+          ],
+          "when": {
+            "event.check_run.pull_requests.0.number": {
+              "exists": true
+            },
+            "event.check_run.check_suite.head_branch": {
+              "matches": "^tessl/"
+            },
+            "event.check_run.conclusion": {
+              "in": [
+                "failure",
+                "timed_out",
+                "startup_failure",
+                "action_required"
+              ]
+            }
+          },
+          "action": {
+            "use": "shepherd",
+            "inputs": {
+              "GITHUB_PR_NUMBER": "{{ event.check_run.pull_requests.0.number }}",
+              "GITHUB_REPOSITORY": "{{ event.repository.full_name }}"
+            }
+          }
+        },
+        "pr-checks-passed": {
+          "on": [
+            "github:check_suite.completed"
+          ],
+          "when": {
+            "event.check_suite.pull_requests.0.number": {
+              "exists": true
+            },
+            "event.check_suite.head_branch": {
+              "matches": "^tessl/"
+            },
+            "event.check_suite.conclusion": "success"
+          },
+          "action": {
+            "use": "shepherd",
+            "inputs": {
+              "GITHUB_PR_NUMBER": "{{ event.check_suite.pull_requests.0.number }}",
+              "GITHUB_REPOSITORY": "{{ event.repository.full_name }}"
+            }
+          }
+        },
+        "merge-conflict-sweep": {
+          "on": [
+            "github:push"
+          ],
+          "when": {
+            "isDefaultBranch": "true"
+          },
+          "concurrency": {
+            "keys": [
+              {
+                "key": "merge-conflict-sweep:{{ event.repository.id }}",
+                "limit": 1
+              }
+            ],
+            "debounce": "5m"
+          },
+          "action": {
+            "use": "sweep"
+          }
+        },
+        "issue-ended": {
+          "on": [
+            "jira:issue.updated"
+          ],
+          "when": {
+            "event.status.category": "done",
+            "event.assignedToTessl": true
+          },
+          "concurrency": {
+            "keys": [
+              {
+                "key": "follow-ticket-changes:jira-issue:{{ inputs.JIRA_SITE_CLOUD_ID }}:{{ inputs.JIRA_ISSUE_ID }}",
+                "limit": 1
+              }
+            ]
+          },
+          "action": {
+            "use": "jira-follow-ticket-changes",
+            "inputs": {
+              "TICKET_CHANGE": "issue-ended",
+              "JIRA_SITE_CLOUD_ID": "{{ event.site.cloudId }}",
+              "JIRA_ISSUE_ID": "{{ event.issue.id }}"
+            }
+          }
+        },
+        "issue-taken-back": {
+          "on": [
+            "jira:issue.updated"
+          ],
+          "when": {
+            "event.changelog.fields.*": {
+              "any": {
+                "equals": "assignee"
+              }
+            },
+            "event.assignedToTessl": false,
+            "event.takenBackFromTessl": true
+          },
+          "concurrency": {
+            "keys": [
+              {
+                "key": "follow-ticket-changes:jira-issue:{{ inputs.JIRA_SITE_CLOUD_ID }}:{{ inputs.JIRA_ISSUE_ID }}",
+                "limit": 1
+              }
+            ]
+          },
+          "action": {
+            "use": "jira-follow-ticket-changes",
+            "inputs": {
+              "TICKET_CHANGE": "taken-back",
+              "JIRA_SITE_CLOUD_ID": "{{ event.site.cloudId }}",
+              "JIRA_ISSUE_ID": "{{ event.issue.id }}",
+              "JIRA_ISSUE_KEY": "{{ event.issue.key }}"
+            }
+          }
+        },
+        "pr-closed": {
+          "on": [
+            "github:pull_request.closed"
+          ],
+          "when": {
+            "event.pull_request.labels.*.name": {
+              "any": {
+                "equals": "tessl"
+              }
+            },
+            "event.pull_request.head.ref": {
+              "matches": "^tessl/jira-"
+            }
+          },
+          "concurrency": {
+            "keys": [
+              {
+                "key": "follow-ticket-changes:github-pr:{{ event.repository.full_name }}:{{ inputs.GITHUB_PR_NUMBER }}",
+                "limit": 1
+              }
+            ]
+          },
+          "action": {
+            "use": "jira-follow-ticket-changes",
+            "inputs": {
+              "TICKET_CHANGE": "pr-closed",
+              "GITHUB_PR_NUMBER": "{{ event.pull_request.number }}"
+            }
           }
         }
       }
