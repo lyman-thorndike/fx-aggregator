@@ -48,7 +48,7 @@ Don't install a JDK any other way, and don't let Gradle download toolchains.
 | `./gradlew build` | Compile, run every test and build the jar. Must pass before you open a PR. |
 | `./gradlew bootRun` | Run the service locally on port 8080, or on `$PORT` if set |
 | `./gradlew nativeCompile` | Build the native executable (needs GraalVM 25; normally done in the container build) |
-| `docker build -f Containerfile --platform linux/amd64 .` | Build the deployable image. Slow; CI does it on every PR. |
+| `docker build -f Containerfile --platform linux/amd64 .` | Build the deployable image. Slow; CI only does it on `main`, so run it before pushing native-sensitive changes. |
 
 When you add a command, add it to this table in the same PR.
 
@@ -66,10 +66,14 @@ about four minutes. Full x86 emulation under QEMU crashes the JVM.
 
 ## Pipeline
 
-`ci.yml` runs on every pull request and push to `main`. Each step runs only if the one
-before it passed: `./gradlew build`, then the image build. The image is temporary: it goes
-to ttl.sh under a random name with a one-hour expiry, and separate jobs pull it by digest
-to scan it (failing on critical findings) and to start it and check its health. Use
+`ci.yml` runs on every pull request and push to `main`. On a pull request it runs
+`./gradlew build` and nothing else, in under a minute. On `main`, once that passes, it
+builds the native image (about five minutes). The image is temporary: it goes to ttl.sh
+under a random name with a one-hour expiry, and separate jobs pull it by digest to scan
+it (failing on critical findings) and to start it and check its health. Publish runs only
+after all of that passes, so a change that breaks the native build stops on `main` and
+never ships; build the image locally first if a change touches reflection, resources or
+native configuration. Use
 ttl.sh for any temporary image in CI or CD, always pulled by digest; it never reaches
 Artifact Registry or Cloud Run. A new push to a pull request cancels its older runs.
 
@@ -165,7 +169,10 @@ Rules for it:
 - Keep pull requests small enough to review in one sitting. If a ticket grows, split it.
 - Describe what changed and how it was tested. For API changes, include an example
   request and response.
-- CI must pass.
+- CI and review must pass before merge, but don't wait for them. Run the build and tests
+  locally before you push, open the pull request, and stop. The shepherd deals with
+  failed checks and Tessl Reviewer's findings after the pull request is open. A pending or failing remote check,
+  or a review that asks for changes, doesn't make an implement run a failure.
 - Don't merge your own pull request.
 
 ## Skills
