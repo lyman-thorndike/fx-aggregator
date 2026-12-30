@@ -16,6 +16,9 @@
     },
     "lyman-thorndike-platform/jira-tickets": {
       "version": "0.2.3"
+    },
+    "lyman-thorndike-platform/java-standard": {
+      "version": "0.1.0"
     }
   },
   "agents": [
@@ -87,6 +90,36 @@
             "level": "error"
           }
         }
+      },
+      "java-standard-source": {
+        "path": ".tessl/plugins/lyman-thorndike-platform/java-standard/skills/java-service-standard/verifiers/source/*.json",
+        "level": "error",
+        "include": [
+          "**/src/main/java/**/*.java"
+        ]
+      },
+      "java-standard-build": {
+        "path": ".tessl/plugins/lyman-thorndike-platform/java-standard/skills/java-service-standard/verifiers/build-files/*.json",
+        "level": "error",
+        "include": [
+          "**/build.gradle.kts",
+          "**/build.gradle",
+          "gradle/libs.versions.toml"
+        ]
+      },
+      "java-standard-config": {
+        "path": ".tessl/plugins/lyman-thorndike-platform/java-standard/skills/java-service-standard/verifiers/config/*.json",
+        "level": "error",
+        "include": [
+          "**/src/main/resources/application*.{yaml,yml,properties}"
+        ]
+      },
+      "java-standard-test": {
+        "path": ".tessl/plugins/lyman-thorndike-platform/java-standard/skills/java-service-standard/verifiers/test/*.json",
+        "level": "warn",
+        "include": [
+          "**/src/test/java/**/*.java"
+        ]
       }
     }
   },

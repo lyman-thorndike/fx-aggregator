@@ -1,0 +1,40 @@
+{
+  "name": "No JNDI lookups or hand-built connections",
+  "instruction": "Java code gets its collaborators, connections and settings by constructor injection or bound configuration, never by looking them up by name or building them from literals",
+  "relevant_when": "A Java source file in a target repo that imports javax.naming, uses InitialContext or a lookup call, uses the @Resource annotation, or creates a DataSource, JDBC connection, JMS ConnectionFactory or HTTP client",
+  "context": "JNDI names such as java:comp/env/jdbc/TradeDataSource are resolved by an application server. A runnable Spring Boot jar has no JNDI tree, so a lookup fails at runtime, long after the build passes. The DataSource, ConnectionFactory and destinations are auto-configured beans; plain settings come from @ConfigurationProperties. Building a connection in code from a literal URL or password has the same effect as a lookup: the service only works in one environment.",
+  "sources": [
+    {
+      "type": "file",
+      "filename": "skills/java-service-standard/SKILL.md",
+      "tile": "lyman-thorndike-platform/java-standard@0.1.0"
+    },
+    {
+      "type": "file",
+      "filename": "skills/java-service-standard/references/legacy-to-target.md",
+      "tile": "lyman-thorndike-platform/java-standard@0.1.0"
+    }
+  ],
+  "checklist": [
+    {
+      "name": "no-initial-context",
+      "rule": "The file does not create or use javax.naming.InitialContext or Context, and calls no lookup(...) with a JNDI name"
+    },
+    {
+      "name": "no-resource-lookup",
+      "rule": "No @Resource annotation carries a lookup, name or mappedName that is a JNDI name (java:..., jdbc/..., jms/...); the dependency is a constructor parameter instead",
+      "relevant_when": "The file uses @Resource"
+    },
+    {
+      "name": "no-jndi-properties",
+      "rule": "The file does not read a DataSource, ConnectionFactory, Queue or Topic through JndiTemplate, JndiObjectFactoryBean or a spring.datasource.jndi-name style setting"
+    },
+    {
+      "name": "no-inline-connections",
+      "rule": "The file builds no DataSource, ConnectionFactory or HTTP client from a literal URL, host, user or password and calls no DriverManager.getConnection with literals; it injects the auto-configured bean or a @ConfigurationProperties value",
+      "relevant_when": "The file creates a DataSource, JDBC connection, JMS ConnectionFactory or HTTP client"
+    }
+  ],
+  "scope": "file",
+  "scope_reason": "A lookup is a call or annotation in one Java file, so each file can be checked on its own."
+}

@@ -1,0 +1,29 @@
+{
+  "name": "Tests use JUnit Jupiter and Testcontainers",
+  "instruction": "Tests are written with JUnit Jupiter, and tests that need a database or broker run against the real engine in Testcontainers",
+  "relevant_when": "A Java test source file (under src/test, or a class whose name ends in Test, Tests or IT) in a target repo",
+  "context": "The Java stack standard uses the JUnit Jupiter version Spring Boot manages. A JUnit 4 or Arquillian test is a sign the test was copied from the legacy repo instead of written for the slice; Arquillian needs an application server. A test that swaps the production database for H2 or Derby passes on SQL the real engine would reject, which matters most when the legacy app ran on embedded Derby.",
+  "sources": [{ "type": "file", "filename": "skills/java-service-standard/SKILL.md", "tile": "lyman-thorndike-platform/java-standard@0.1.0" }],
+  "checklist": [
+    {
+      "name": "junit-jupiter",
+      "rule": "Tests import from org.junit.jupiter.api; the file has no org.junit.Test, org.junit.Assert, org.junit.runner.RunWith, org.junit.Rule or org.junit.Before import and no @RunWith or @Rule annotation"
+    },
+    {
+      "name": "no-arquillian",
+      "rule": "The file uses no Arquillian, ShrinkWrap or embedded application-server test harness"
+    },
+    {
+      "name": "real-engine-in-testcontainers",
+      "rule": "A test that exercises a database or a message broker starts it with Testcontainers (for example a @Container with @ServiceConnection) using the engine the service runs on; it does not use H2, Derby, HSQLDB or an in-VM broker as a stand-in, and connects to no shared external environment",
+      "relevant_when": "The test loads a Spring context, whole or one layer, that touches a database or a broker (@SpringBootTest, @DataJpaTest, @JdbcTest, JMS listeners or templates)"
+    },
+    {
+      "name": "spring-test-slices",
+      "rule": "Spring tests use @SpringBootTest or a layer-test annotation such as @WebMvcTest or @DataJpaTest with constructor or @Autowired injection; none builds an EJB container, a JNDI context or a hand-assembled application context to obtain beans",
+      "relevant_when": "The test needs Spring-managed beans"
+    }
+  ],
+  "scope": "file",
+  "scope_reason": "Each test class declares its own imports, annotations and containers, so each can be checked on its own."
+}

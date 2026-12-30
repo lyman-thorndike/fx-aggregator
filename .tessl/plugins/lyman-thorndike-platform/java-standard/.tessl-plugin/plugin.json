@@ -1,0 +1,6 @@
+{
+  "name": "lyman-thorndike-platform/java-standard",
+  "version": "0.1.0",
+  "description": "The Java stack standard for the migration factory: what a Java service in a target repo must meet on top of the platform standard (Spring Boot 4 on Java 21, runnable jar, Actuator health at /livez and /readyz, externalised config, a root Containerfile on a distroless JRE), with a legacy-to-target mapping for Java EE apps, verifiers for target-repo code, and a Code Review lens.",
+  "private": true
+}

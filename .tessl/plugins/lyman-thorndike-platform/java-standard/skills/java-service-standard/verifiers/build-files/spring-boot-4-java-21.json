@@ -1,0 +1,34 @@
+{
+  "name": "Spring Boot 4 on Java 21",
+  "instruction": "The build targets Spring Boot 4.0 or later on Java 21 and lets Spring Boot manage dependency versions",
+  "relevant_when": "A Maven pom.xml or Gradle build file (build.gradle, build.gradle.kts, a version catalog) in a target repo that declares a Spring Boot version, a Java version or toolchain, or dependencies. A child module that inherits these from a parent and declares none of them is not relevant",
+  "context": "The Java stack standard sets Spring Boot 4.x on Java 21. Spring Boot 4 itself accepts Java 17; 21 is the firm's baseline. Spring Boot 4 uses Jakarta EE 11, so Java EE (javax) API artifacts and Spring Cloud Netflix or Config Server dependencies do not belong: on Kubernetes, Services replace Eureka and ConfigMaps and Secrets replace Config Server.",
+  "sources": [{ "type": "file", "filename": "skills/java-service-standard/SKILL.md", "tile": "lyman-thorndike-platform/java-standard@0.1.0" }],
+  "checklist": [
+    {
+      "name": "spring-boot-version-floor",
+      "rule": "Every Spring Boot version the file declares (spring-boot-starter-parent, spring-boot-dependencies BOM, the org.springframework.boot plugin, or a spring-boot.version property) is 4.0.0 or later and is a release version, not a snapshot, milestone or release candidate",
+      "relevant_when": "The file declares a Spring Boot version"
+    },
+    {
+      "name": "java-21",
+      "rule": "The Java version the file sets (java.version, maven.compiler.release, source and target, or a Gradle toolchain languageVersion or sourceCompatibility) is 21",
+      "relevant_when": "The file sets a Java version or toolchain"
+    },
+    {
+      "name": "managed-versions",
+      "rule": "Dependencies whose versions Spring Boot manages (org.springframework.*, spring-boot-starter-*, Hibernate, Jackson, JUnit, Micrometer, Tomcat, Testcontainers) carry no explicit version",
+      "relevant_when": "The file declares such dependencies"
+    },
+    {
+      "name": "no-javaee-api",
+      "rule": "The file declares no Java EE or full Jakarta EE platform API artifact: javax:javaee-api, javax:javaee-web-api, jakarta.platform:jakarta.jakartaee-api, javax.ejb:*, jakarta.ejb:*, or any javax.* API artifact that has a jakarta.* successor"
+    },
+    {
+      "name": "no-spring-cloud-infrastructure",
+      "rule": "The file declares no spring-cloud-starter-netflix-eureka-*, spring-cloud-config-server, spring-cloud-starter-config or spring-cloud-starter-gateway* dependency"
+    }
+  ],
+  "scope": "file",
+  "scope_reason": "Versions and dependencies are declared in each build file, and files that inherit them are excluded by relevant_when."
+}
