@@ -55,7 +55,7 @@ class ScorecardsTest {
 				price, original, slippage, FILL);
 		return new Order("FXA-ORD-000001", FILL.minusMillis(hold), pair, side, BigDecimal.ONE, null,
 				filled ? Order.Status.FILLED : Order.Status.REJECTED, filled ? BigDecimal.ONE : BigDecimal.ZERO,
-				price, List.of(attempt), false);
+				price, List.of(attempt), false, null, null, BigDecimal.ZERO, null);
 	}
 
 	@Test

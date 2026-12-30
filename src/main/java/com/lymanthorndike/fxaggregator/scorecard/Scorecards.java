@@ -47,7 +47,7 @@ public final class Scorecards {
 			var local = provider.pairs.get(pair);
 			provider.overall.record(attempt, pair);
 			local.record(attempt, pair);
-			if (attempt.accepted()) {
+			if (attempt.fillPrice() != null) {
 				var start = mid(pair, attempt.decidedAt());
 				if (start == null) continue;
 				for (int index = 0; index < HORIZONS.length; index++) {
@@ -128,6 +128,7 @@ public final class Scorecards {
 		final Mean[] markouts = { new Mean(), new Mean(), new Mean() };
 		long samples;
 		long atTop;
+		long rejects;
 
 		void sample(boolean leader) {
 			samples++;
@@ -137,7 +138,8 @@ public final class Scorecards {
 		void record(Order.Attempt attempt, CurrencyPair pair) {
 			holds.merge(attempt.holdMillis(), 1L, Long::sum);
 			hold.add(BigDecimal.valueOf(attempt.holdMillis()));
-			if (attempt.accepted()) slippage.add(attempt.slippage().movePointRight(pair.scale() - 1));
+			if (!attempt.accepted()) rejects++;
+			if (attempt.fillPrice() != null) slippage.add(attempt.slippage().movePointRight(pair.scale() - 1));
 		}
 
 		Long p95() {
@@ -152,7 +154,7 @@ public final class Scorecards {
 		Metrics metrics() {
 			long attempts = hold.count;
 			long fills = slippage.count;
-			return new Metrics(attempts, fills, percent(fills, attempts), percent(attempts - fills, attempts),
+			return new Metrics(attempts, fills, percent(fills, attempts), percent(rejects, attempts),
 					hold.value(), p95(), slippage.value(), markouts[0].value(), markouts[1].value(), markouts[2].value(),
 					percent(atTop, samples));
 		}

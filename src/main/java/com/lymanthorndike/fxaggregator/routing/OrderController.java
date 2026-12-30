@@ -27,6 +27,7 @@ import org.springframework.web.server.ResponseStatusException;
 import com.lymanthorndike.fxaggregator.book.Books;
 import com.lymanthorndike.fxaggregator.pair.CurrencyPair;
 import com.lymanthorndike.fxaggregator.provider.ProviderRegistry;
+import com.lymanthorndike.fxaggregator.routing.Order.TimeInForce;
 import com.lymanthorndike.fxaggregator.scorecard.Scorecards;
 
 @RestController
@@ -48,7 +49,12 @@ class OrderController {
 		this.scorecards = scorecards;
 	}
 
-	record Ticket(String pair, String side, BigDecimal amount, String client) {}
+	record Ticket(String pair, String side, BigDecimal amount, String client, BigDecimal limitPrice, String timeInForce) {
+		Ticket(String pair, String side, BigDecimal amount, String client) {
+			this(pair, side, amount, client, null, null);
+		}
+	}
+
 	record Batch(int count) {}
 
 	@PostMapping("/batch")
@@ -82,6 +88,7 @@ class OrderController {
 				|| ticket.amount() == null || ticket.amount().signum() <= 0
 				|| ticket.amount().precision() - (long) ticket.amount().scale() > 15
 				|| ticket.amount().stripTrailingZeros().scale() > 2
+				|| ticket.limitPrice() == null && ticket.timeInForce() != null
 				|| ticket.client() != null && ticket.client().length() > 100) {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
 		}
@@ -96,6 +103,24 @@ class OrderController {
 	}
 
 	private Order execute(Ticket ticket, CurrencyPair pair) throws InterruptedException {
+		var direction = Side.valueOf(ticket.side().toUpperCase(Locale.ROOT));
+		var book = books.snapshot(pair);
+		var limit = ticket.limitPrice();
+		TimeInForce policy = null;
+		if (limit != null) {
+			var best = direction == Side.BUY ? book.topOfBook().ask() : book.topOfBook().bid();
+			var collar = BigDecimal.valueOf(100, pair.scale() - 1);
+			if (limit.signum() <= 0 || limit.precision() - (long) limit.scale() > 15
+					|| limit.stripTrailingZeros().scale() > pair.scale()
+					|| best.filter(level -> direction.cost(limit, level.price()).compareTo(collar) > 0).isPresent()) {
+				throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+			}
+			try {
+				policy = ticket.timeInForce() == null ? TimeInForce.IOC : TimeInForce.valueOf(ticket.timeInForce());
+			} catch (IllegalArgumentException invalid) {
+				throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+			}
+		}
 		String id = "FXA-ORD-" + UUID.randomUUID();
 		var router = new OrderRouter(new BestPrice(), (level, side, size) -> {
 			var provider = providers.byId(level.providerId()).orElseThrow();
@@ -104,8 +129,8 @@ class OrderController {
 			Thread.sleep(hold);
 			return new OrderRouter.Decision(hold.toMillis(), provider.accepts(pair, side, start), clock.instant());
 		});
-		var order = router.route(id, () -> books.snapshot(pair), Side.valueOf(ticket.side().toUpperCase(Locale.ROOT)),
-				ticket.amount().setScale(2), ticket.client());
+		var order = router.route(id, book, () -> books.snapshot(pair), direction,
+				ticket.amount().setScale(2), ticket.client(), limit, policy);
 		scorecards.record(order);
 		remember(order);
 		return order;
