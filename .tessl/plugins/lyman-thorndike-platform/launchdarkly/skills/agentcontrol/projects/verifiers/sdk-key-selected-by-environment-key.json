@@ -1,0 +1,30 @@
+{
+  "name": "SDK key is picked from the project response by environment key",
+  "instruction": "Code that extracts an SDK key from a LaunchDarkly project API response selects the environment by its key and accepts both shapes of the environments field",
+  "relevant_when": "A file that calls the LaunchDarkly REST API for a project with its environments (GET /api/v2/projects/{projectKey}?expand=environments, or the 201 response of POST /api/v2/projects) and reads an environment's apiKey from the response, in any language or in an Ansible, shell or jq script",
+  "context": "The projects skill warns that the shape of environments varies with the expand parameter, sometimes {items: [...]} and sometimes a bare array, so a hard-coded .environments.items access fails, and tells readers to filter by environment.key to find the desired environment's apiKey. Taking the first item instead can silently hand the application the wrong environment's key, such as a production key in test. Terraform and Pulumi resources are out of scope; their environment lists follow the order the user declares.",
+  "sources": [
+    {
+      "type": "file",
+      "filename": "skills/agentcontrol/projects/SKILL.md",
+      "tile": "lyman-thorndike-platform/launchdarkly@1.1.0"
+    },
+    {
+      "type": "file",
+      "filename": "skills/agentcontrol/projects/references/quick-start.md",
+      "tile": "lyman-thorndike-platform/launchdarkly@1.1.0"
+    }
+  ],
+  "checklist": [
+    {
+      "name": "select-by-environment-key",
+      "rule": "The environment whose apiKey is used is chosen by comparing each environment's key to a named environment (for example production or test), not by list position such as environments[0] or items[0]."
+    },
+    {
+      "name": "both-environments-shapes",
+      "rule": "The code handles environments both as an object with an items list and as a bare list (for example isinstance(envs, dict) in Python, Array.isArray in TypeScript, or jq '.environments | if type == \"object\" then .items else . end'), rather than reading .environments.items unconditionally."
+    }
+  ],
+  "scope": "file",
+  "scope_reason": "The request and the parsing of its response sit in the same function or script, so one file holds the evidence."
+}

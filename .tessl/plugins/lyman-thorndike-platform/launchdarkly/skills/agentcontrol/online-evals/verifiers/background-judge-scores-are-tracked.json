@@ -1,0 +1,26 @@
+{
+  "name": "Background judge scores are recorded",
+  "instruction": "Code that runs judges with run_judge or runJudge records each score with the LaunchDarkly client's track call",
+  "relevant_when": "A Python, TypeScript or JavaScript file that calls run_judge from launchdarkly_ai_server or runJudge from @launchdarkly/ai-node",
+  "context": "When an invoke() call passes skip_judges=True (skipJudges: true), it returns judge tasks instead of running them, and run_judge does not record the score. The online-evals skill says to record the score yourself; otherwise judge results never reach the Monitoring tab, guarded rollouts or experiments.",
+  "sources": [
+    {
+      "type": "file",
+      "filename": "skills/agentcontrol/online-evals/SKILL.md",
+      "tile": "lyman-thorndike-platform/launchdarkly@1.1.0"
+    }
+  ],
+  "checklist": [
+    {
+      "name": "score-tracked",
+      "rule": "Each non-empty run_judge/runJudge result whose task has an evaluation metric key is passed to the LaunchDarkly client's track call (get_client().track / getClient().track) with the task's evaluation_metric_key (evaluationMetricKey) as the event key, the result's track_data (trackData) as the data and its score as the metric value. A result that is discarded or only logged fails; a result returned to the caller is not applicable."
+    },
+    {
+      "name": "python-context-from-dict",
+      "rule": "The context passed to track is built with Context.from_dict(task.user_context), not the raw user_context dict.",
+      "relevant_when": "The file is Python and calls track with a judge task's user context"
+    }
+  ],
+  "scope": "file",
+  "scope_reason": "The skill's worker runs the judge and records its score in the same block, so the file that calls run_judge holds the evidence."
+}

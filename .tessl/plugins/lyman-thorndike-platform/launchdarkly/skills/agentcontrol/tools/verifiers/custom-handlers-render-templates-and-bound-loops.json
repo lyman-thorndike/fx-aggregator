@@ -1,0 +1,32 @@
+{
+  "name": "Custom AI SDK handlers fill prompt variables and bound their tool loop",
+  "instruction": "A custom handler built with create_handler or createHandler fills {{name}} placeholders in the config's prompts before calling the model, and caps any tool loop it runs",
+  "relevant_when": "A Python, TypeScript or JavaScript file that calls create_handler from launchdarkly_ai_server or createHandler from @launchdarkly/ai-node and defines, in the same file, the function it wraps",
+  "context": "Handler packages fill {{name}} placeholders and stop after 10 tool steps; a custom handler has to do both itself. The tools and online-evals skills both say custom handlers fill placeholders themselves, so a handler that forwards messages or instructions unchanged sends literal {{name}} text to the model. The tools skill calls a runaway tool loop almost always a prompt or schema bug, and its custom handler example stops after a fixed number of steps and raises an error.",
+  "sources": [
+    {
+      "type": "file",
+      "filename": "skills/agentcontrol/tools/SKILL.md",
+      "tile": "lyman-thorndike-platform/launchdarkly@1.1.0"
+    },
+    {
+      "type": "file",
+      "filename": "skills/agentcontrol/online-evals/SKILL.md",
+      "tile": "lyman-thorndike-platform/launchdarkly@1.1.0"
+    }
+  ],
+  "checklist": [
+    {
+      "name": "renders-prompt-variables",
+      "rule": "Before the model call, each message content and the instructions string taken from the config are passed through the SDK's template helper (parse_template in Python) or an equivalent that substitutes {{name}} placeholders from the handler's variables argument.",
+      "relevant_when": "The wrapped function reads messages or instructions from the config it receives"
+    },
+    {
+      "name": "bounded-tool-loop",
+      "rule": "The loop that calls the model again after tool results stops after a fixed maximum number of steps and raises an error (or otherwise ends with a failure) when the model is still requesting tools; it is not an unbounded while loop.",
+      "relevant_when": "The wrapped function calls the model repeatedly while the model requests tool calls"
+    }
+  ],
+  "scope": "file",
+  "scope_reason": "The custom handler function and its create_handler call hold the whole request-building and loop logic."
+}
