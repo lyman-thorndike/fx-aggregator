@@ -21,5 +21,6 @@ public record Order(String id, Instant submittedAt, String pair, Side side, BigD
 	public enum Reason { INSUFFICIENT_LIQUIDITY, LAST_LOOK_REJECT, ROUTING_LIMIT }
 
 	public record Attempt(String provider, String quoteId, BigDecimal amount, BigDecimal shownPrice,
-			long holdMillis, boolean accepted, BigDecimal fillPrice, BigDecimal originalPrice, BigDecimal slippage) {}
+			long holdMillis, boolean accepted, BigDecimal fillPrice, BigDecimal originalPrice, BigDecimal slippage,
+			Instant decidedAt) {}
 }

@@ -25,6 +25,8 @@ import com.lymanthorndike.fxaggregator.client.Client;
 import com.lymanthorndike.fxaggregator.client.Clients;
 import com.lymanthorndike.fxaggregator.mock.MockProviders;
 import com.lymanthorndike.fxaggregator.provider.ProviderRegistry;
+import com.lymanthorndike.fxaggregator.provider.LiquidityProvider;
+import com.lymanthorndike.fxaggregator.scorecard.Scorecards;
 
 class OrderControllerTest {
 	private final Clients clients = new Clients(List.of(new Client("FXA-CLI-000001", "Corvane Partners", "hedge fund", 1)));
@@ -32,7 +34,12 @@ class OrderControllerTest {
 	private OrderController controller() {
 		var clock = Clock.fixed(Instant.parse("2026-03-10T13:00:00Z"), ZoneOffset.UTC);
 		var providers = new ProviderRegistry(MockProviders.create(clock));
-		return new OrderController(new Books(providers, clock), providers, clock, clients);
+		var books = new Books(providers, clock);
+		return new OrderController(books, providers, clock, clients, scorecards(books));
+	}
+
+	private Scorecards scorecards(Books books) {
+		return new Scorecards(books.registry().all().stream().map(LiquidityProvider::id).toList(), books.clock(), books::snapshot);
 	}
 
 	private MockMvc service() {
@@ -54,7 +61,7 @@ class OrderControllerTest {
 			}
 			return books.snapshot(call.getArgument(0));
 		});
-		var controller = new OrderController(blocked, providers, clock, clients);
+		var controller = new OrderController(blocked, providers, clock, clients, scorecards(books));
 		var mvc = MockMvcBuilders.standaloneSetup(controller).build();
 		var ticket = new OrderController.Ticket("EUR/USD", "BUY", BigDecimal.ONE, "FXA-CLI-000001");
 		try (var pool = Executors.newVirtualThreadPerTaskExecutor()) {

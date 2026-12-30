@@ -266,6 +266,52 @@ function connect(pairs) {
   source.onerror = retry;
 }
 
+const scorePair = document.querySelector('#score-pair');
+const scoreStatus = document.querySelector('#scorecards [role=status]');
+const scoreRows = document.querySelector('#scorecards tbody');
+let cards = [];
+
+function showScores() {
+  scoreRows.replaceChildren();
+  for (const card of cards) {
+    const metrics = scorePair.value ? card.pairs[scorePair.value] : card.overall;
+    const row = scoreRows.insertRow();
+    row.insertCell().textContent = providers.get(card.provider)?.name ?? card.provider;
+    row.insertCell().textContent = metrics.attempts.toLocaleString('en-US');
+    function figure(value, unit = '') {
+      row.insertCell().textContent = value == null ? '' : value.toFixed(1) + unit;
+    }
+    figure(metrics.fillPercent, '%');
+    figure(metrics.rejectPercent, '%');
+    figure(metrics.averageHoldMillis, ' ms');
+    figure(metrics.p95HoldMillis, ' ms');
+    figure(metrics.slippagePips);
+    figure(metrics.markout1sPips);
+    figure(metrics.markout5sPips);
+    figure(metrics.markout30sPips);
+    figure(metrics.topOfBookPercent, '%');
+  }
+}
+
+scorePair.addEventListener('change', showScores);
+
+async function refreshScores(signal) {
+  if (signal.aborted) return;
+  try {
+    const latest = await get('/api/scorecards');
+    if (signal.aborted) return;
+    cards = latest;
+    if (scorePair.options.length === 1 && cards.length) {
+      for (const pair of Object.keys(cards[0].pairs)) scorePair.add(new Option(pair, pair));
+    }
+    scoreStatus.textContent = '';
+    showScores();
+  } catch {
+    if (!signal.aborted) scoreStatus.textContent = 'Scorecards unavailable. Retrying.';
+  }
+  if (!signal.aborted) setTimeout(() => refreshScores(signal), 1000);
+}
+
 async function snapshot(signal) {
   if (signal.aborted) return;
   try {
@@ -305,6 +351,7 @@ function activity() {
   loadClients(session.signal);
   feed.textContent = 'Connecting';
   snapshot(session.signal);
+  refreshScores(session.signal);
 }
 
 for (const event of ['pointerdown', 'pointermove', 'keydown', 'wheel']) {
