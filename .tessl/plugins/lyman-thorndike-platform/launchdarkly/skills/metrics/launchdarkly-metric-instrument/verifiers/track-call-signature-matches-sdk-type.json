@@ -1,0 +1,37 @@
+{
+  "name": "LaunchDarkly track() arguments fit the SDK type",
+  "instruction": "Each LaunchDarkly track call uses the argument order of its SDK type: server-side calls pass the existing evaluation context, client-side calls pass no context, and a numeric measurement goes in metricValue rather than data",
+  "relevant_when": "A source file that imports a LaunchDarkly SDK package (for example @launchdarkly/node-server-sdk, launchdarkly-node-server-sdk, launchdarkly-js-client-sdk, launchdarkly-react-client-sdk, ldclient, go-server-sdk, com.launchdarkly, LaunchDarkly.Sdk, ldclient-rb, or the LaunchDarkly iOS/Android SDK) and calls track, trackEvent, trackMetric, trackData, Track, TrackEvent, TrackMetric or TrackData on a LaunchDarkly client",
+  "context": "Server-side SDKs take the context on every call (track(eventKey, context, data?, metricValue?)); client-side SDKs set the context at initialization or identify (track(eventKey, data?, metricValue?)). A context passed to a client-side call is sent as metadata, a server-side call without the evaluation context cannot be tied to the experiment participant, and a number passed as data is ignored by value metrics, so each mistake silently yields wrong or empty metric results.",
+  "sources": [
+    {
+      "type": "file",
+      "filename": "skills/metrics/launchdarkly-metric-instrument/SKILL.md",
+      "tile": "lyman-thorndike-platform/launchdarkly@1.1.0"
+    },
+    {
+      "type": "file",
+      "filename": "skills/metrics/launchdarkly-metric-instrument/references/sdk-track-patterns.md",
+      "tile": "lyman-thorndike-platform/launchdarkly@1.1.0"
+    }
+  ],
+  "checklist": [
+    {
+      "name": "server-call-passes-existing-context",
+      "rule": "Every track call on a server-side LaunchDarkly client (Node server, Python, Go, Java, Ruby, .NET) passes a context as its second argument, and that context is a variable already in scope (such as the one used for variation calls), not an object literal or context builder written inline in the track call",
+      "relevant_when": "The file imports a server-side LaunchDarkly SDK"
+    },
+    {
+      "name": "client-call-passes-no-context",
+      "rule": "No track call on a client-side LaunchDarkly client (browser JS, React, iOS, Android) passes a user or context object; its arguments are only the event key, optional data and optional metricValue",
+      "relevant_when": "The file imports a client-side LaunchDarkly SDK or obtains the client from useLDClient, LDClient.get(), or a client created with initialize()"
+    },
+    {
+      "name": "measurement-in-metric-value",
+      "rule": "When a track call reports a numeric measurement (a duration, amount, count or score), the number is passed in the metricValue position or through a metric-specific method (TrackMetric, trackMetric, metricValue:), not as the data argument; data carries only non-measurement metadata such as IDs or categories",
+      "relevant_when": "A track call in the file passes a numeric value or a variable whose name indicates a measurement"
+    }
+  ],
+  "scope": "file",
+  "scope_reason": "The SDK import, the client, and each track call with its arguments are visible within one source file."
+}

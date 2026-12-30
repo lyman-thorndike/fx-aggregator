@@ -1,0 +1,26 @@
+{
+  "name": "New flag guard is tested in both states",
+  "instruction": "A change that puts new behavior behind a new LaunchDarkly flag adds tests for the guarded path with the flag on and with the flag off",
+  "relevant_when": "A diff that adds a LaunchDarkly flag evaluation (variation, boolVariation, bool_variation, BoolVariation, useFlags() read, or the repo's flag wrapper called with a flag key) in non-test source code to guard new behavior",
+  "project_when": "The repository has an automated test suite, such as test or spec files next to the source or under a test directory",
+  "context": "The flag-on path is the release and the flag-off path is the kill switch, and both ship at merge. Testing only one state leaves the other unexercised until the flag flips in production.",
+  "sources": [
+    {
+      "type": "file",
+      "filename": "skills/feature-flags/flag-and-release-change/SKILL.md",
+      "tile": "lyman-thorndike-platform/launchdarkly@1.1.0"
+    }
+  ],
+  "checklist": [
+    {
+      "name": "flag-on-test",
+      "rule": "The diff adds or changes a test that sets or mocks the new flag to its enabled (non-default) value and asserts the new behavior"
+    },
+    {
+      "name": "flag-off-test",
+      "rule": "The diff adds or changes a test that sets or mocks the new flag to its disabled or default value and asserts the pre-change behavior"
+    }
+  ],
+  "scope": "diff",
+  "scope_reason": "Whether tests were added for a newly introduced flag is a property of the change, visible only when source and test patches are judged together."
+}

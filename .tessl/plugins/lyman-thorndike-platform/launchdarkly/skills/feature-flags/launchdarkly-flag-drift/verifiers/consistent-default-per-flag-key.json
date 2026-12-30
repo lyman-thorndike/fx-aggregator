@@ -1,0 +1,31 @@
+{
+  "name": "One fallback default per flag key",
+  "instruction": "Every evaluation of the same LaunchDarkly flag key in a file passes the same fallback default",
+  "relevant_when": "A source file that evaluates the same LaunchDarkly flag key, as a string literal or the same key constant, more than once with a default argument, through variation, boolVariation, bool_variation, BoolVariation, stringVariation, variationDetail or a flag wrapper that takes a default",
+  "context": "The fallback default is what the SDK returns during an outage or before initialization. Different defaults for one flag mean one outage serves different behavior on different code paths, and that inconsistency is drift the flag-drift skill has to reconcile.",
+  "sources": [
+    {
+      "type": "file",
+      "filename": "skills/feature-flags/launchdarkly-flag-drift/SKILL.md",
+      "tile": "lyman-thorndike-platform/launchdarkly@1.1.0"
+    },
+    {
+      "type": "file",
+      "filename": "skills/feature-flags/launchdarkly-flag-drift/references/sdk-default-patterns.md",
+      "tile": "lyman-thorndike-platform/launchdarkly@1.1.0"
+    }
+  ],
+  "checklist": [
+    {
+      "name": "same-default-per-key",
+      "rule": "All evaluations of one flag key in the file pass equal default values, compared by normalized value (0 equals 0.0, and JSON objects compare by content), or all read the default from one shared constant"
+    },
+    {
+      "name": "default-matches-typed-call",
+      "rule": "Each default has the type the evaluation method returns, such as a boolean for boolVariation or bool_variation and a string for stringVariation",
+      "relevant_when": "The evaluation uses a typed variation method"
+    }
+  ],
+  "scope": "file",
+  "scope_reason": "All evaluations being compared are in the file under judgment, so its contents are enough."
+}

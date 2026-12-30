@@ -1,0 +1,33 @@
+{
+  "name": "LaunchDarkly SDK key is supplied as LD_SDK_KEY",
+  "instruction": "The application reads the LaunchDarkly server-side SDK key from the environment variable LD_SDK_KEY, and every config that injects the key into the application's environment names it LD_SDK_KEY",
+  "relevant_when": "A file that names the variable holding the LaunchDarkly server-side SDK key: application code that reads it (os.environ, os.getenv, process.env, os.Getenv, System.getenv, or a settings-class field), an env template such as .env.example, a container, Compose or Kubernetes manifest, or a CI workflow",
+  "context": "The projects skill says to save the key the application uses as LD_SDK_KEY because the Python and Node.js AI SDKs read that variable and initialize on the first AI call; they don't read LAUNCHDARKLY_SDK_KEY. A key stored under any other name leaves the SDK without a key at runtime, and the skill applies the same name across Python, Node.js, Go, Ruby and Java. Per-environment copies with a suffix (LD_SDK_KEY_TEST, LD_SDK_KEY_PROD) are the skill's own convention for storing several keys and are allowed. Client-side IDs, mobile keys and the LAUNCHDARKLY_API_TOKEN used for REST calls are different credentials and are out of scope. Only the AI SDKs read LD_SDK_KEY on their own, so the rule applies only in repositories that use one.",
+  "sources": [
+    {
+      "type": "file",
+      "filename": "skills/agentcontrol/projects/SKILL.md",
+      "tile": "lyman-thorndike-platform/launchdarkly@1.1.0"
+    },
+    {
+      "type": "file",
+      "filename": "skills/agentcontrol/projects/references/multi-language-setup.md",
+      "tile": "lyman-thorndike-platform/launchdarkly@1.1.0"
+    }
+  ],
+  "checklist": [
+    {
+      "name": "app-reads-ld-sdk-key",
+      "rule": "Application code reads the LaunchDarkly server-side SDK key from LD_SDK_KEY (or an LD_SDK_KEY_<ENV> copy), not from LAUNCHDARKLY_SDK_KEY, LD_KEY, LAUNCHDARKLY_KEY or another name. A settings-class field whose name maps to another variable (for example a pydantic BaseSettings field launchdarkly_sdk_key, which reads LAUNCHDARKLY_SDK_KEY) fails.",
+      "relevant_when": "The file is application source code that reads the LaunchDarkly server-side SDK key from the environment or a settings object"
+    },
+    {
+      "name": "config-injects-ld-sdk-key",
+      "rule": "The env template, manifest or workflow sets the server-side SDK key under the name LD_SDK_KEY (or an LD_SDK_KEY_<ENV> copy), and the value it gives LD_SDK_KEY is the key itself or a secret reference, not a file path.",
+      "relevant_when": "The file is an env template, container, Compose or Kubernetes manifest, or CI workflow that defines or injects the LaunchDarkly server-side SDK key"
+    }
+  ],
+  "scope": "file",
+  "scope_reason": "Each file that reads or injects the key names the variable itself, so the name can be checked one file at a time.",
+  "project_when": "The repository depends on a LaunchDarkly AI SDK: launchdarkly-server-sdk-ai (Python, imported as ldai) or @launchdarkly/server-sdk-ai / @launchdarkly/ai-node (Node.js) appears in a dependency manifest such as requirements.txt, pyproject.toml or package.json"
+}

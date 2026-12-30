@@ -1,0 +1,25 @@
+{
+  "name": "Tool functions take one arguments object and leave tracking to the handler",
+  "instruction": "Functions supplied to the AI SDK as tool handlers take a single arguments dict or object and do not record tool-call events themselves",
+  "relevant_when": "A Python, TypeScript or JavaScript file that passes tool_handlers or toolHandlers to config() from launchdarkly_ai_server or @launchdarkly/ai-node, or builds a Registry with handlers, and defines at least one of those tool functions in the same file",
+  "context": "The tools skill says the handler calls each tool function with a single dict (Python) or object (Node.js) of the arguments the model sent, not keyword arguments, so a function declared with one parameter per schema field fails when the model calls it. The handler also records a $ld:ai:tool_call event for every call, so a tool function that tracks its own calls double-counts them. Provider built-in tools such as ClaudeWebSearch and functions imported from other files are judged where they are defined, not here.",
+  "sources": [
+    {
+      "type": "file",
+      "filename": "skills/agentcontrol/tools/SKILL.md",
+      "tile": "lyman-thorndike-platform/launchdarkly@1.1.0"
+    }
+  ],
+  "checklist": [
+    {
+      "name": "single-arguments-parameter",
+      "rule": "Every tool function defined in this file and used as a tool_handlers/toolHandlers or Registry handler value declares exactly one required parameter and reads the model's arguments from it (args[\"query\"], args.query); it does not declare one parameter per schema field or take only **kwargs."
+    },
+    {
+      "name": "no-manual-tool-call-tracking",
+      "rule": "The tool functions do not call a tracker or client track method to record the tool call (for example a $ld:ai:tool_call event or a track_tool_call method); the handler records it."
+    }
+  ],
+  "scope": "file",
+  "scope_reason": "The tool functions and the mapping that hands them to the SDK are usually defined together, so one file shows both the signature and its use."
+}

@@ -1,0 +1,27 @@
+{
+  "name": "No LaunchDarkly server SDK key in browser code",
+  "instruction": "Browser and client-side code initializes LaunchDarkly with a client-side ID and never reads or embeds a server-side SDK key",
+  "relevant_when": "A source file that imports launchdarkly-js-client-sdk, launchdarkly-react-client-sdk or another LaunchDarkly browser SDK, or an env or env-example file that defines a variable whose name contains LD or LAUNCHDARKLY",
+  "context": "The skill fetches a client-side ID for browser code and an SDK key for server code, and says never to put a server-side SDK key in browser code. Bundlers ship any variable with a public prefix (VITE_, NEXT_PUBLIC_, REACT_APP_, PUBLIC_) to every visitor, so a server key there is exposed.",
+  "sources": [
+    {
+      "type": "file",
+      "filename": "skills/metrics/launchdarkly-metric-create/SKILL.md",
+      "tile": "lyman-thorndike-platform/launchdarkly@1.1.0"
+    }
+  ],
+  "checklist": [
+    {
+      "name": "client-init-uses-client-side-id",
+      "rule": "Browser SDK initialization (initialize, LDProvider, asyncWithLDProvider, withLDProvider) is given a client-side ID, and the file references no server SDK key: no variable named like SDK_KEY or LAUNCHDARKLY_SDK_KEY and no literal starting with 'sdk-'",
+      "relevant_when": "The file imports a LaunchDarkly browser SDK"
+    },
+    {
+      "name": "no-public-server-key-variable",
+      "rule": "No environment variable with a client-exposed prefix (VITE_, NEXT_PUBLIC_, REACT_APP_, PUBLIC_, EXPO_PUBLIC_) holds a LaunchDarkly server SDK key, judged by a name containing SDK_KEY or a value starting with 'sdk-'",
+      "relevant_when": "The file is an env or env-example file"
+    }
+  ],
+  "scope": "file",
+  "scope_reason": "The SDK initialization and the variables it reads, or the env variable names and values, are visible in one file."
+}
