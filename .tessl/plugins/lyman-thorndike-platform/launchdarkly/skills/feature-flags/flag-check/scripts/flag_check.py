@@ -30,6 +30,16 @@ WAKE_MARKER = "<!-- tessl-flag-check:needs-flag -->"
 PERSON_MARKER = "<!-- tessl-flag-check:needs-person -->"
 SETTLED_MARKER = "<!-- tessl-flag-check:settled -->"
 ACTIVE = ("open", "in-progress")
+
+
+def finding_link(finding_id):
+    """A Markdown link to the finding's page in Tessl, or its ID as code when there's none."""
+    if not finding_id or finding_id.startswith("("):
+        return f"`{finding_id}`"
+    api = os.environ.get("TESSL_API_BASE_URL", "https://api.tessl.io")
+    host = urlparse(api).netloc or "api.tessl.io"
+    web = host[4:] if host.startswith("api.") else host
+    return f"[Tessl finding `{finding_id}`](https://{web}/go/findings/{finding_id})"
 STATE_FILE = os.environ.get("FLAG_CHECK_STATE", "/tmp/flag-check-state.json")
 DRY_RUN = os.environ.get("DRY_RUN", "false").lower() == "true"
 
@@ -165,21 +175,22 @@ def comment_body(kind, pr, summary, finding_id):
             "**Please put the new behaviour behind the flag named above:** evaluate it through the repository's "
             "existing flag wrapper, pass a default that keeps today's behaviour, and keep the old code path "
             "reachable when the flag is off. Don't change what the PR does beyond that.\n\n"
-            f"The next push is checked again, and this comment is updated. Tessl finding `{finding_id}`.\n\n"
+            f"The next push is checked again, and this comment is updated. {finding_link(finding_id)}.\n\n"
             f"{WAKE_MARKER}"
         )
     if kind == "needs-person":
         return (
             f"### Flag check: a person needs to decide whether this change needs a flag\n\n"
             f"LaunchDarkly's `should-flag-change` check ran on `{head}` and could not settle it.\n\n"
-            f"{summary.strip()}\n\nTessl finding `{finding_id}` is open for a person.\n\n{PERSON_MARKER}"
+            f"{summary.strip()}\n\n{finding_link(finding_id)} is open for a person.\n\n{PERSON_MARKER}"
         )
     return None
 
 
-def settled_body(previous, text):
+def settled_body(previous, text, finding_id):
     keep = previous.split(MARKER)[0].rstrip()
-    return f"~~{keep.splitlines()[0].lstrip('# ')}~~\n\n**Settled:** {text}\n\n{SETTLED_MARKER}"
+    return (f"~~{keep.splitlines()[0].lstrip('# ')}~~\n\n**Settled:** {text} "
+            f"{finding_link(finding_id)}.\n\n{SETTLED_MARKER}")
 
 
 def create_finding(pr, kind, summary, verdict):
@@ -260,7 +271,7 @@ def cmd_apply(args):
         if active:
             observe(finding, f"flag-check: closed without merging at `{head}`; nothing shipped", state="ignored")
             if comment:
-                edit_comment(repo, comment, settled_body(comment["body"], "the PR was closed without merging."))
+                edit_comment(repo, comment, settled_body(comment["body"], "the PR was closed without merging.", finding["id"]))
             result["actions"].append("closed finding as moot (ignored)")
         result["outcome"] = "closed"
     else:
@@ -278,7 +289,7 @@ def cmd_apply(args):
                         [f"`should-flag-change` verdict `{verdict.get('verdict')}`"], state="resolved")
                 if comment:
                     edit_comment(repo, comment, settled_body(
-                        comment["body"], f"the check passed on `{head[:12]}` (`{verdict.get('verdict')}`)."))
+                        comment["body"], f"the check passed on `{head[:12]}` (`{verdict.get('verdict')}`).", finding["id"]))
                 result["actions"].append("resolved finding")
         elif active:
             observe(finding, f"flag-check: {kind} at `{head}`",
