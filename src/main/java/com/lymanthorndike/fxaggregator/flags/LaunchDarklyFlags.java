@@ -19,12 +19,17 @@ final class LaunchDarklyFlags implements FeatureFlags, AutoCloseable {
 
 	LaunchDarklyFlags(String key, Duration wait, Clock clock) {
 		client = start(key, wait);
+		var log = LoggerFactory.getLogger(LaunchDarklyFlags.class);
+		if (!client.isOffline()) {
+			client.getDataSourceStatusProvider().addStatusListener(status ->
+					log.info("Flag stream state={}", status.getState()));
+		}
 		client.getFlagTracker().addFlagChangeListener(event -> lastUpdate = clock.instant());
 		if (ready()) {
 			lastUpdate = clock.instant();
 		}
 		Status status = status();
-		LoggerFactory.getLogger(LaunchDarklyFlags.class).info("Flags source={}, SDK initialised={}",
+		log.info("Flags source={}, SDK initialised={}",
 				status.source(), status.initialised());
 	}
 

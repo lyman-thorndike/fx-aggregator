@@ -3,7 +3,13 @@ package com.lymanthorndike.fxaggregator.flags;
 import java.net.http.HttpClient;
 import java.time.Clock;
 import java.time.Duration;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.FutureTask;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
+import org.slf4j.LoggerFactory;
 import org.springframework.aot.hint.MemberCategory;
 import org.springframework.aot.hint.RuntimeHints;
 import org.springframework.aot.hint.RuntimeHintsRegistrar;
@@ -22,20 +28,47 @@ class FlagConfiguration {
 	@Bean
 	LaunchDarklyFlags featureFlags(Clock clock, JsonMapper json, @Value("${flags.offline:false}") boolean offline,
 			@Value("${flags.zone}") String zone, @Value("${flags.client-id}") String clientId,
-			@Value("${flags.resource}") String resource) {
+			@Value("${flags.resource}") String resource, @Value("${K_SERVICE:}") String service,
+			@Value("${LAUNCHDARKLY_SDK_KEY:}") String localKey) {
 		long deadline = System.nanoTime() + Duration.ofMillis(4500).toNanos();
 		String key = "";
 		if (!offline) {
-			if (System.getenv("K_SERVICE") == null) {
-				key = System.getenv("LAUNCHDARKLY_SDK_KEY");
+			if (service.isBlank()) {
+				key = localKey;
 			}
-			else if (zone.startsWith("https://")) {
-				try (var http = HttpClient.newBuilder().followRedirects(HttpClient.Redirect.NEVER).build()) {
-					key = new Keycard(zone, clientId, resource).sdkKey(http, json);
+			else if (!zone.matches("https://[a-z0-9]{26}\\.keycard\\.cloud") || clientId.isBlank() || resource.isBlank()) {
+				LoggerFactory.getLogger(FlagConfiguration.class).warn("Invalid Keycard configuration. Using flag defaults.");
+			}
+			else {
+				key = fetchKey(() -> {
+					try (var http = HttpClient.newHttpClient()) {
+						return new Keycard(zone, clientId, resource).sdkKey(http, json);
+					}
+				}, deadline);
+				if (key.isBlank()) {
+					LoggerFactory.getLogger(FlagConfiguration.class).warn("Flag credential unavailable. Using flag defaults.");
 				}
 			}
 		}
 		return new LaunchDarklyFlags(key, Duration.ofNanos(Math.max(0, deadline - System.nanoTime())), clock);
+	}
+
+	static String fetchKey(Callable<String> exchange, long deadline) {
+		var task = new FutureTask<>(exchange);
+		Thread.ofPlatform().daemon().start(task);
+		try {
+			return task.get(deadline - System.nanoTime(), TimeUnit.NANOSECONDS);
+		}
+		catch (InterruptedException interrupted) {
+			Thread.currentThread().interrupt();
+			return "";
+		}
+		catch (ExecutionException | TimeoutException unavailable) {
+			return "";
+		}
+		finally {
+			task.cancel(true);
+		}
 	}
 
 	static class SdkJsonHints implements RuntimeHintsRegistrar {

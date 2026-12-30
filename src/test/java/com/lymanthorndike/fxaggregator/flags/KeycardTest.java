@@ -14,8 +14,10 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.concurrent.CountDownLatch;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.Timeout;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
@@ -27,6 +29,26 @@ class KeycardTest {
 
 	private final Keycard keycard = new Keycard("https://zone.example", "runtime", "urn:resource");
 	private final HttpClient http = mock(HttpClient.class);
+
+	@Test
+	@Timeout(5)
+	void stalledExchangeCannotHoldUpStartup() {
+		var stalled = new CountDownLatch(1);
+		assertEquals("", FlagConfiguration.fetchKey(() -> {
+			stalled.await();
+			return "late-key";
+		}, System.nanoTime() + Duration.ofMillis(100).toNanos()));
+	}
+
+	@Test
+	void malformedZoneDoesNotExposeConfigurationOrUseLocalKey(CapturedOutput output) throws Exception {
+		try (var flags = new FlagConfiguration().featureFlags(Clock.fixed(Instant.EPOCH, ZoneOffset.UTC),
+				new JsonMapper(), false, "https://invalid-canary", "runtime", "resource", "service", "key-canary")) {
+			assertEquals("defaults", flags.status().source());
+		}
+		assertTrue(output.getAll().contains("Invalid Keycard configuration"));
+		assertFalse(output.getAll().contains("canary"));
+	}
 
 	@Test
 	void invalidCredentialFallsBackWithoutLoggingSecrets(CapturedOutput output) throws Exception {
