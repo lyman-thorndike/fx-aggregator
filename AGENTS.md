@@ -99,8 +99,9 @@ repository belong to the platform team, in `lyman-thorndike/gcp-foundation`.
 ## Rules
 
 ### Mocked flows
-- Make no outbound network calls. No HTTP clients, sockets or SDKs that reach anything
-  outside the process.
+- Make no outbound network calls, with one exception (below). No HTTP clients, sockets or
+  SDKs that reach anything else outside the process. Every market flow is mocked inside
+  the service.
 - Keep the mock providers and their behaviour in the `com.lymanthorndike.fxaggregator.mock`
   package, behind interfaces the rest of the service uses (for example
   `LiquidityProvider`). Aggregation, routing and scorecards must not know they're
@@ -112,6 +113,32 @@ repository belong to the platform team, in `lyman-thorndike/gcp-foundation`.
   shouldn't change what a demo shows.
 - Every SSE stream ends after at most 15 minutes, and the client reconnects. A forgotten
   browser tab must not keep an instance billed all day.
+
+### Feature flags (the one exception)
+The service evaluates feature flags with LaunchDarkly's server-side Java SDK, for a
+LaunchDarkly demo. It may reach exactly these, and nothing else:
+
+- **LaunchDarkly**, through its SDK only, with its default endpoints.
+- **Cloud Run's metadata server** (`metadata.google.internal`), for a Google ID token for
+  the service's own account, addressed to Keycard's markets zone.
+- **Keycard's markets zone token endpoint**, to exchange that ID token for the
+  LaunchDarkly SDK key (application FX Aggregator Runtime, resource
+  `urn:lyman-thorndike:markets:resource:launchdarkly:fx-aggregator`, in
+  `lyman-thorndike/keycard`, `fx_aggregator_runtime.tf`).
+
+Rules for it:
+- Fetch the key once at start-up. Never log it, put it in an error, or expose it in an
+  endpoint.
+- Off Cloud Run (no metadata server), use `LAUNCHDARKLY_SDK_KEY` if it's set, otherwise
+  run the SDK offline so every flag takes its default. Tests always run offline.
+- Wait for the SDK to initialise for a few seconds at most, then serve with defaults.
+  A flag that can't be evaluated must leave the service working, with the default
+  being the behaviour before the flag existed.
+- Keep flag evaluation behind an interface, so aggregation, routing and scorecards
+  don't depend on LaunchDarkly's types.
+- The SDK's streaming connection only gets updates while the instance has CPU, which
+  is while a request (such as a price stream) is open. That's fine for a demo: warm the
+  service with a request first.
 
 ### Data that looks real
 - Use real currency pairs (EUR/USD, USD/JPY, GBP/USD, AUD/USD, USD/CHF, USD/CAD,
