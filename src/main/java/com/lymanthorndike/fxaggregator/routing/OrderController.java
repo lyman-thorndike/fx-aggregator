@@ -2,10 +2,10 @@ package com.lymanthorndike.fxaggregator.routing;
 
 import java.math.BigDecimal;
 import java.time.Clock;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
-import java.util.concurrent.ConcurrentSkipListMap;
-import java.util.concurrent.atomic.AtomicInteger;
+import java.util.UUID;
 
 import org.springframework.aot.hint.annotation.RegisterReflectionForBinding;
 import org.springframework.http.HttpStatus;
@@ -29,8 +29,8 @@ class OrderController {
 	private final Books books;
 	private final ProviderRegistry providers;
 	private final Clock clock;
-	private final AtomicInteger sequence = new AtomicInteger();
-	private final ConcurrentSkipListMap<String, Order> orders = new ConcurrentSkipListMap<>();
+	static final int HISTORY_LIMIT = 100;
+	private final LinkedHashMap<String, Order> orders = new LinkedHashMap<>();
 
 	OrderController(Books books, ProviderRegistry providers, Clock clock) {
 		this.books = books;
@@ -45,16 +45,13 @@ class OrderController {
 	Order submit(@RequestBody Ticket ticket) throws InterruptedException {
 		var pair = CurrencyPair.fromCode(ticket.pair()).orElseThrow(() -> new ResponseStatusException(HttpStatus.BAD_REQUEST));
 		if (!("BUY".equalsIgnoreCase(ticket.side()) || "SELL".equalsIgnoreCase(ticket.side()))
-				|| ticket.amount() == null || ticket.amount().signum() <= 0 || ticket.amount().scale() > 2
+				|| ticket.amount() == null || ticket.amount().signum() <= 0
 				|| ticket.amount().precision() - (long) ticket.amount().scale() > 15
+				|| ticket.amount().stripTrailingZeros().scale() > 2
 				|| ticket.client() != null && ticket.client().length() > 100) {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
 		}
-		int number = sequence.updateAndGet(previous -> Math.min(previous + 1, 1_000_000));
-		if (number > 999_999) {
-			throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE);
-		}
-		String id = String.format(Locale.ROOT, "FXA-ORD-%06d", number);
+		String id = "FXA-ORD-" + UUID.randomUUID();
 		var router = new OrderRouter(new BestPrice(), (level, side, size) -> {
 			var provider = providers.byId(level.providerId()).orElseThrow();
 			var start = clock.instant();
@@ -62,19 +59,26 @@ class OrderController {
 			Thread.sleep(hold);
 			return new OrderRouter.Decision(hold.toMillis(), provider.accepts(pair, side, start));
 		});
-		var order = router.route(id, books.snapshot(pair), Side.valueOf(ticket.side().toUpperCase(Locale.ROOT)),
-				ticket.amount(), ticket.client());
-		orders.put(id, order);
+		var order = router.route(id, () -> books.snapshot(pair), Side.valueOf(ticket.side().toUpperCase(Locale.ROOT)),
+				ticket.amount().setScale(2), ticket.client());
+		remember(order);
 		return order;
 	}
 
+	synchronized void remember(Order order) {
+		orders.put(order.id(), order);
+		if (orders.size() > HISTORY_LIMIT) {
+			orders.pollFirstEntry();
+		}
+	}
+
 	@GetMapping
-	List<Order> history() {
-		return List.copyOf(orders.descendingMap().values());
+	synchronized List<Order> history() {
+		return List.copyOf(orders.reversed().values());
 	}
 
 	@GetMapping("/{id}")
-	Order find(@PathVariable String id) {
+	synchronized Order find(@PathVariable String id) {
 		var order = orders.get(id);
 		if (order == null) {
 			throw new ResponseStatusException(HttpStatus.NOT_FOUND);

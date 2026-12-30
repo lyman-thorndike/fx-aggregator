@@ -117,18 +117,16 @@ function showOrder(result, order) {
 
 function prepareTicket(pair) {
   const ticket = document.querySelector('#ticket');
-  const result = document.createElement('div');
-  document.querySelector('#result').replaceChildren(result);
+  const result = document.querySelector('#result');
   document.querySelector('#amount-label').textContent = `Amount (${pair.slice(0, 3)})`;
   ticket.reset();
-  ticket.querySelector('button').disabled = false;
   ticket.onsubmit = async event => {
     event.preventDefault();
     const fields = Object.fromEntries(new FormData(ticket));
     const submit = ticket.querySelector('button');
     if (submit.disabled) return;
     submit.disabled = true;
-    result.textContent = 'Submitting order';
+    result.textContent = `Submitting order for ${pair}`;
     try {
       const response = await fetch('/api/orders', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -143,7 +141,7 @@ function prepareTicket(pair) {
     } catch {
       result.textContent = 'Order status unavailable. Check the order before submitting again.';
     } finally {
-      if (result.isConnected) submit.disabled = false;
+      submit.disabled = false;
     }
   };
 }

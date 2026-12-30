@@ -4,15 +4,13 @@ import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
-import com.lymanthorndike.fxaggregator.book.AggregatedBook;
 import com.lymanthorndike.fxaggregator.book.BookLevel;
 import com.lymanthorndike.fxaggregator.provider.LiquidityKind;
 
 public final class BestPrice implements RoutingStrategy {
 
 	@Override
-	public List<BookLevel> candidates(AggregatedBook book, Side side, BigDecimal amount) {
-		var levels = side == Side.BUY ? book.asks() : book.bids();
+	public List<BookLevel> candidates(List<BookLevel> levels, Side side, BigDecimal amount) {
 		var candidates = new ArrayList<BookLevel>();
 		BookLevel bestFull = null;
 		BigDecimal left = amount;

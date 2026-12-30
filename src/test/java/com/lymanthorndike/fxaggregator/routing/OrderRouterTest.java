@@ -31,7 +31,32 @@ class OrderRouterTest {
 		var book = BookBuilder.build(PAIR, CLOCK.instant(), List.of(sources));
 		var router = new OrderRouter(new BestPrice(), (level, direction, amount) ->
 				new OrderRouter.Decision(80, !level.providerId().equals("meridian")));
-		return router.route("FXA-ORD-000001", book, side, BigDecimal.valueOf(size), null);
+		return router.route("FXA-ORD-000001", () -> book, side, BigDecimal.valueOf(size), null);
+	}
+
+	@Test
+	void reconsiderFullAmountWhenRejectionLeavesInsufficientSweep() throws Exception {
+		var order = route(Side.BUY, 3,
+				source("meridian", 1, "151.231", "151.240", LiquidityKind.SWEEPABLE),
+				source("cedar", 2, "151.231", "151.242", LiquidityKind.SWEEPABLE),
+				source("alder", 3, "151.231", "151.244", LiquidityKind.FULL_AMOUNT));
+		assertEquals(Order.Status.FILLED, order.status());
+		assertEquals(2, order.attempts().size());
+		assertEquals("alder", order.attempts().getLast().provider());
+		assertEquals(new BigDecimal("0.004"), order.attempts().getLast().slippage());
+	}
+
+	@Test
+	void usesFreshDepthAfterTheFirstHold() throws Exception {
+		var first = source("cedar", 1, "151.231", "151.240", LiquidityKind.SWEEPABLE);
+		var old = source("alder", 2, "151.231", "151.242", LiquidityKind.SWEEPABLE);
+		var fresh = source("rowan", 2, "151.231", "151.246", LiquidityKind.SWEEPABLE);
+		var books = List.of(BookBuilder.build(PAIR, CLOCK.instant(), List.of(first, old)),
+				BookBuilder.build(PAIR, CLOCK.instant().plusMillis(100), List.of(first, fresh))).iterator();
+		var router = new OrderRouter(new BestPrice(), (level, side, size) -> new OrderRouter.Decision(100, true));
+		var order = router.route("FXA-ORD-000001", books::next, Side.BUY, BigDecimal.valueOf(3), null);
+		assertEquals("rowan-1", order.attempts().getLast().quoteId());
+		assertEquals(new BigDecimal("151.244"), order.vwap());
 	}
 
 	@Test
