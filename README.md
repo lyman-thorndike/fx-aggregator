@@ -132,6 +132,28 @@ four seconds of provider holds. If a limit stops an unfinished order, the
 response and history show `routingLimitReached: true`. Fills still count toward the
 filled amount and VWAP. A partial fill from running out of quotes reports `false`.
 
+## Provider scorecards
+
+`POST /api/orders/batch` with JSON `{"count":500}` submits 1 to 500 market orders
+across pairs, sizes and sides. It reserves up to seven of the eight route slots
+or returns 503. Keep the request open: orders count as they finish, and the
+response is 201 with the submitted count when the batch ends.
+
+`GET /api/scorecards` lists every provider. `GET /api/scorecards/meridian` returns
+one card with `overall` and `pairs` (keyed by symbol, for example `USD/JPY`).
+These figures accumulate in memory since start, independent of order history.
+
+- Each provider attempt counts once, including retries. Hold times include
+  rejects. P95 is the nearest rank. Slippage averages the cost of fills against
+  the original shown price for that slice, in pips. Positive means more costly.
+- Markouts compare the tradeable mid at each fill with the mid 1, 5 and 30 seconds
+  later. A rise benefits a buy and a fall benefits a sell. Negative is adverse.
+  Each mean includes only observations available at that horizon.
+- On order completion or scorecard reads, the service samples every pair at most
+  once per 100 ms. Each provider matching either best tradeable price counts once
+  per sample, including ties. Shares need not sum to 100%.
+- A metric with no observations is `null`, not zero.
+
 ## Run it locally
 
 No JDK is installed system-wide. The JDK comes from the Nix dev shell in `flake.nix`, which

@@ -81,7 +81,12 @@ final class MockLiquidityProvider implements LiquidityProvider {
 
 	@Override
 	public Optional<Ladder> ladder(CurrencyPair pair) {
-		long updatedAt = lastUpdate(pair, clock.millis());
+		return ladder(pair, clock.instant());
+	}
+
+	@Override
+	public Optional<Ladder> ladder(CurrencyPair pair, Instant asOf) {
+		long updatedAt = lastUpdate(pair, asOf.toEpochMilli());
 		return Optional.of(ladderAt(pair, updatedAt));
 	}
 

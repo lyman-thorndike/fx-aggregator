@@ -10,5 +10,6 @@ public record Order(String id, Instant submittedAt, String pair, Side side, BigD
 	public enum Status { FILLED, PARTIALLY_FILLED, REJECTED }
 
 	public record Attempt(String provider, String quoteId, BigDecimal amount, BigDecimal shownPrice,
-			long holdMillis, boolean accepted, BigDecimal fillPrice, BigDecimal originalPrice, BigDecimal slippage) {}
+			long holdMillis, boolean accepted, BigDecimal fillPrice, BigDecimal originalPrice, BigDecimal slippage,
+			Instant decidedAt) {}
 }

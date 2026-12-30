@@ -91,7 +91,7 @@ form button { padding: var(--space-1) var(--space-4); }
   border-block: 1px solid var(--hairline);
 }
 #ticket label { display: grid; gap: var(--space-1); color: var(--ink-muted); }
-#ticket input, #ticket select {
+#ticket input, #ticket select, #score-pair {
   font: inherit;
   color: var(--ink);
   background: var(--paper);
@@ -112,6 +112,13 @@ tr > :nth-child(-n+2) { text-align: right; }
 td:first-child { font-weight: 600; }
 .excluded { color: var(--ink-muted); }
 .excluded td:first-child { text-decoration: line-through; }
+#scorecards { margin-bottom: var(--space-10); }
+#scorecards .line { flex-wrap: wrap; margin-bottom: var(--space-4); }
+#scorecards p { color: var(--ink-muted); margin: var(--space-2) 0; }
+.score-scroll { overflow-x: auto; }
+#scorecards table { width: 100%; white-space: nowrap; background: var(--card); }
+#scorecards tr > * { text-align: right; padding-block: var(--space-2); }
+#scorecards tr > :first-child { text-align: left; }
 @media (max-width: 1240px) {
   #grid { grid-template-columns: repeat(2, 1fr); }
   #depth { grid-template-columns: 1fr; }

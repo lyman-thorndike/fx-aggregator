@@ -2,10 +2,15 @@ package com.lymanthorndike.fxaggregator.routing;
 
 import java.math.BigDecimal;
 import java.time.Clock;
+import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Random;
 import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.Executors;
 import java.util.concurrent.Semaphore;
 
 import org.springframework.aot.hint.annotation.RegisterReflectionForBinding;
@@ -22,25 +27,52 @@ import org.springframework.web.server.ResponseStatusException;
 import com.lymanthorndike.fxaggregator.book.Books;
 import com.lymanthorndike.fxaggregator.pair.CurrencyPair;
 import com.lymanthorndike.fxaggregator.provider.ProviderRegistry;
+import com.lymanthorndike.fxaggregator.scorecard.Scorecards;
 
 @RestController
 @RequestMapping("/api/orders")
-@RegisterReflectionForBinding({ OrderController.Ticket.class, Order.class, Order.Attempt.class })
+@RegisterReflectionForBinding({ OrderController.Ticket.class, OrderController.Batch.class, Order.class, Order.Attempt.class })
 class OrderController {
 	private final Books books;
 	private final ProviderRegistry providers;
 	private final Clock clock;
+	private final Scorecards scorecards;
 	private final Semaphore routeSlots = new Semaphore(8);
 	static final int HISTORY_LIMIT = 100;
 	private final LinkedHashMap<String, Order> orders = new LinkedHashMap<>();
 
-	OrderController(Books books, ProviderRegistry providers, Clock clock) {
+	OrderController(Books books, ProviderRegistry providers, Clock clock, Scorecards scorecards) {
 		this.books = books;
 		this.providers = providers;
 		this.clock = clock;
+		this.scorecards = scorecards;
 	}
 
 	record Ticket(String pair, String side, BigDecimal amount, String client) {}
+	record Batch(int count) {}
+
+	@PostMapping("/batch")
+	@ResponseStatus(HttpStatus.CREATED)
+	Batch batch(@RequestBody Batch batch) throws InterruptedException, ExecutionException {
+		if (batch.count() < 1 || batch.count() > 500) throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
+		int workers = Math.min(7, batch.count());
+		if (!routeSlots.tryAcquire(workers)) throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE);
+		try (var pool = Executors.newFixedThreadPool(workers, Thread.ofVirtual().factory())) {
+			var random = new Random(7);
+			var pairs = CurrencyPair.values();
+			var tasks = new ArrayList<Callable<Order>>();
+			for (int index = 0; index < batch.count(); index++) {
+				var pair = pairs[random.nextInt(pairs.length)];
+				var amount = BigDecimal.valueOf(random.nextInt(1, 13) * 100_000L);
+				var ticket = new Ticket(pair.symbol(), random.nextBoolean() ? "BUY" : "SELL", amount, null);
+				tasks.add(() -> execute(ticket, pair));
+			}
+			for (var result : pool.invokeAll(tasks)) result.get();
+			return batch;
+		} finally {
+			routeSlots.release(workers);
+		}
+	}
 
 	@PostMapping
 	@ResponseStatus(HttpStatus.CREATED)
@@ -70,10 +102,11 @@ class OrderController {
 			var start = clock.instant();
 			var hold = provider.config().typicalHoldTime();
 			Thread.sleep(hold);
-			return new OrderRouter.Decision(hold.toMillis(), provider.accepts(pair, side, start));
+			return new OrderRouter.Decision(hold.toMillis(), provider.accepts(pair, side, start), clock.instant());
 		});
 		var order = router.route(id, () -> books.snapshot(pair), Side.valueOf(ticket.side().toUpperCase(Locale.ROOT)),
 				ticket.amount().setScale(2), ticket.client());
+		scorecards.record(order);
 		remember(order);
 		return order;
 	}

@@ -25,7 +25,7 @@ public final class MockProviders {
 	static final Personality HALVORSEN = new Personality("halvorsen", "Halvorsen Bank", "HLV", 0,
 			new ProviderConfig(ProviderType.BANK, ExecutionStyle.FIRM, Duration.ZERO, Duration.ofMillis(1_000),
 					LiquidityKind.FULL_AMOUNT),
-			0.9, 0.25, 0.2, 0.2, 250, 250, 0, 0, 0, millions(5, 10, 25, 50));
+			0.75, 0.15, 0.2, 0.45, 250, 250, 0, 0, 0, millions(5, 10, 25, 50));
 
 	static final Personality MERIDIAN = new Personality("meridian", "Meridian Securities", "MRD", 1,
 			new ProviderConfig(ProviderType.NON_BANK_MARKET_MAKER, ExecutionStyle.LAST_LOOK, Duration.ofMillis(80),
@@ -35,7 +35,7 @@ public final class MockProviders {
 	static final Personality CASTELLAN = new Personality("castellan", "Castellan Markets", "CSM", 2,
 			new ProviderConfig(ProviderType.BANK, ExecutionStyle.LAST_LOOK, Duration.ofMillis(30),
 					Duration.ofMillis(3_000), LiquidityKind.SWEEPABLE),
-			0.7, 0.2, 0.5, 0.25, 500, 2_000, 0, 0, 0, millions(1, 2, 3));
+			0.95, 0.15, 0.5, 0.1, 500, 2_000, 0, 0, 0, millions(1, 2, 3));
 
 	static final Personality NORTHGATE = new Personality("northgate", "Northgate Liquidity", "NGL", 1,
 			new ProviderConfig(ProviderType.NON_BANK_MARKET_MAKER, ExecutionStyle.LAST_LOOK, Duration.ofMillis(40),
