@@ -122,6 +122,16 @@ flowchart LR
    publishes a signed image and deploys it to Cloud Run, through Keycard, with no
    long-lived Google key anywhere.
 
+## Market order limits
+
+`POST /api/orders` accepts up to eight concurrent routes per instance. Additional
+submissions return HTTP 503 without entering the book or waiting for a slot.
+The book refreshes between attempts. A route stops after 36 consecutive rejections
+or 50 total attempts. At the longest configured hold of 80 ms, that allows at most
+four seconds of provider holds. If a limit stops an unfinished order, the
+response and history show `routingLimitReached: true`. Fills still count toward the
+filled amount and VWAP. A partial fill from running out of quotes reports `false`.
+
 ## Run it locally
 
 No JDK is installed system-wide. The JDK comes from the Nix dev shell in `flake.nix`, which

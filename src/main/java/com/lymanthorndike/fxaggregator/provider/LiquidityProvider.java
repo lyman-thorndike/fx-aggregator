@@ -2,8 +2,10 @@ package com.lymanthorndike.fxaggregator.provider;
 
 import java.util.List;
 import java.util.Optional;
+import java.time.Instant;
 
 import com.lymanthorndike.fxaggregator.pair.CurrencyPair;
+import com.lymanthorndike.fxaggregator.routing.Side;
 
 /** A source of executable prices: a bank or non-bank market maker that streams ladders. */
 public interface LiquidityProvider {
@@ -25,5 +27,7 @@ public interface LiquidityProvider {
 	 * is stale against {@link ProviderConfig#stalenessLimit()}.
 	 */
 	Optional<Ladder> ladder(CurrencyPair pair);
+
+	boolean accepts(CurrencyPair pair, Side side, Instant submittedAt);
 
 }
