@@ -1,0 +1,21 @@
+{
+  "name": "Labels in capitals, tracked 0.08em",
+  "instruction": "Set labels in capitals with 0.08em letter spacing",
+  "relevant_when": "The file styles labels",
+  "context": "The label style is Public Sans 12/16 600, uppercase, tracked 0.08em.",
+  "scope": "file",
+  "scope_reason": "Each file can be judged on its own: everything the rule needs is in the file.",
+  "checklist": [
+    {
+      "name": "label-caps-tracked",
+      "rule": "Elements styled as labels use text-transform: uppercase and letter-spacing: 0.08em"
+    }
+  ],
+  "references": [
+    {
+      "type": "file",
+      "filename": "plugins/design-system/skills/design-tokens/SKILL.md",
+      "line_no": 42
+    }
+  ]
+}

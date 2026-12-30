@@ -1,0 +1,31 @@
+{
+  "name": "SVG logo, PNG only where SVG isn't accepted",
+  "instruction": "Prefer the SVG logo files and use monogram.png only where SVG isn't accepted, scaled down, never up",
+  "relevant_when": "The file references a logo file",
+  "context": "monogram.png (512px) is for favicons, touch icons, app stores and avatars where SVG is refused. It is only ever scaled down.",
+  "scope": "file",
+  "scope_reason": "Each file can be judged on its own: everything the rule needs is in the file.",
+  "checklist": [
+    {
+      "name": "svg-where-possible",
+      "rule": "Logos in pages use the SVG files"
+    },
+    {
+      "name": "png-only-where-needed",
+      "rule": "monogram.png is used only for a favicon, touch icon, app store image or avatar",
+      "relevant_when": "The file uses monogram.png"
+    },
+    {
+      "name": "png-not-upscaled",
+      "rule": "monogram.png is not displayed larger than 512px",
+      "relevant_when": "The file uses monogram.png"
+    }
+  ],
+  "references": [
+    {
+      "type": "file",
+      "filename": "plugins/design-system/skills/logo-usage/SKILL.md",
+      "line_no": 29
+    }
+  ]
+}

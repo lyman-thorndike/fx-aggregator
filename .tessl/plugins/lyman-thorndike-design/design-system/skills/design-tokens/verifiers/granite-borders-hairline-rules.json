@@ -1,0 +1,26 @@
+{
+  "name": "Granite for control borders, hairline for rules",
+  "instruction": "Use granite for visible borders on form controls and outlined buttons, and hairline only for ledger rules and dividers",
+  "relevant_when": "The file sets borders",
+  "context": "hairline is too light to outline a control. Inputs, selects and outlined buttons take granite; dividers and ledger rules take hairline. A transparent border, such as one that keeps every button variant the same size, is not a visible border.",
+  "scope": "file",
+  "scope_reason": "Each file can be judged on its own: everything the rule needs is in the file.",
+  "checklist": [
+    {
+      "name": "granite-control-borders",
+      "rule": "Every visible border on an input, select or outlined button uses var(--granite)",
+      "relevant_when": "The file styles a form control or outlined button"
+    },
+    {
+      "name": "hairline-not-on-controls",
+      "rule": "var(--hairline) is not used as a control or input border"
+    }
+  ],
+  "references": [
+    {
+      "type": "file",
+      "filename": "plugins/design-system/skills/design-tokens/SKILL.md",
+      "line_no": 28
+    }
+  ]
+}

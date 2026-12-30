@@ -1,0 +1,29 @@
+{
+  "name": "Plain copy: no exclamation marks, emoji or hype",
+  "instruction": "Write user-facing copy in short declarative sentences with no exclamation marks, no emoji and no hype such as 'awesome' or 'we're excited'",
+  "relevant_when": "The file contains user-facing strings: labels, messages, headings, notifications or body text",
+  "context": "The voice is a careful trust officer writing a letter, not a fintech app. Only strings a person reads count: '!' in code such as '!==' or '!value' is not copy.",
+  "scope": "file",
+  "scope_reason": "Each file can be judged on its own: everything the rule needs is in the file.",
+  "checklist": [
+    {
+      "name": "no-exclamation",
+      "rule": "No user-facing string contains an exclamation mark"
+    },
+    {
+      "name": "no-emoji",
+      "rule": "No user-facing string contains an emoji"
+    },
+    {
+      "name": "no-hype-words",
+      "rule": "No user-facing string contains 'awesome', 'we're excited' or similar hype"
+    }
+  ],
+  "references": [
+    {
+      "type": "file",
+      "filename": "plugins/design-system/skills/brand-voice/SKILL.md",
+      "line_no": 18
+    }
+  ]
+}

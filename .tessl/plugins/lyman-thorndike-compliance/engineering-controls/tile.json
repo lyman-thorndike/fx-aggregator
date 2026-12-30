@@ -1,0 +1,43 @@
+{
+  "name": "lyman-thorndike-compliance/engineering-controls",
+  "version": "2.1.0",
+  "summary": "The firm's engineering controls, delivered to the agent: best execution, market-access and algo controls, quote throttling, trade audit logging and RTS 25 clocks, SOX change control, FINRA 2210 and 2241 publishing rules, and client data handling.",
+  "private": true,
+  "skills": {
+    "algo-kill-switch": {
+      "path": "skills/algo-kill-switch/SKILL.md"
+    },
+    "best-execution": {
+      "path": "skills/best-execution/SKILL.md"
+    },
+    "client-data-handling": {
+      "path": "skills/client-data-handling/SKILL.md"
+    },
+    "marketing-disclosures": {
+      "path": "skills/marketing-disclosures/SKILL.md"
+    },
+    "pipeline-change-control": {
+      "path": "skills/pipeline-change-control/SKILL.md"
+    },
+    "quote-throttling": {
+      "path": "skills/quote-throttling/SKILL.md"
+    },
+    "research-disclaimers": {
+      "path": "skills/research-disclaimers/SKILL.md"
+    },
+    "trade-audit-logging": {
+      "path": "skills/trade-audit-logging/SKILL.md"
+    }
+  },
+  "rules": {
+    "trading-controls": {
+      "rules": "rules/trading-controls.md"
+    },
+    "records-and-change": {
+      "rules": "rules/records-and-change.md"
+    },
+    "client-and-publishing": {
+      "rules": "rules/client-and-publishing.md"
+    }
+  }
+}

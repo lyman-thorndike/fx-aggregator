@@ -1,0 +1,25 @@
+{
+  "name": "Theme changed through the theme API",
+  "instruction": "Change the theme from code with setTheme, getTheme, getResolvedTheme and onThemeChange, never by setting data-theme yourself",
+  "relevant_when": "The file reads or changes the theme in code",
+  "context": "ThemeToggle owns data-theme on <html> and the lt-theme localStorage key. Writing either directly puts the toggle out of step. The ThemeToggle head snippet is the one exception.",
+  "scope": "file",
+  "scope_reason": "Each file can be judged on its own: everything the rule needs is in the file.",
+  "checklist": [
+    {
+      "name": "uses-theme-api",
+      "rule": "Code that reads or changes the theme uses setTheme, getTheme, getResolvedTheme or onThemeChange"
+    },
+    {
+      "name": "no-direct-data-theme",
+      "rule": "Code outside the head snippet does not set the data-theme attribute or the lt-theme localStorage key"
+    }
+  ],
+  "references": [
+    {
+      "type": "file",
+      "filename": "plugins/design-system/skills/ui-components/SKILL.md",
+      "line_no": 81
+    }
+  ]
+}

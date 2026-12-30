@@ -1,0 +1,25 @@
+{
+  "name": "Colours only through token custom properties",
+  "instruction": "Use the design tokens' CSS custom properties (var(--claret)) for colours, never a hard-coded colour value",
+  "relevant_when": "The file sets colours in CSS or inline styles",
+  "context": "The tokens are defined in tokens/tokens.css. Hard-coded colours drift from the brand and break the dark theme, because only the custom properties change under [data-theme=\"dark\"]. 'transparent', 'currentColor' and 'inherit' are fine.",
+  "scope": "file",
+  "scope_reason": "Each file can be judged on its own: everything the rule needs is in the file.",
+  "checklist": [
+    {
+      "name": "uses-var-tokens",
+      "rule": "Every colour value is a var(--token) reference"
+    },
+    {
+      "name": "no-colour-literals",
+      "rule": "The file contains no hex, rgb(), rgba(), hsl() or named colour literals (other than transparent, currentColor or inherit) in styles"
+    }
+  ],
+  "references": [
+    {
+      "type": "file",
+      "filename": "plugins/design-system/skills/design-tokens/SKILL.md",
+      "line_no": 8
+    }
+  ]
+}

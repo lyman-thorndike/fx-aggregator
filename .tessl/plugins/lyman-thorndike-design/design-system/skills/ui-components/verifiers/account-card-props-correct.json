@@ -1,0 +1,29 @@
+{
+  "name": "AccountCard props in their documented forms",
+  "instruction": "Give AccountCard the required name and balance (a number in dollars), with optional props in their documented forms",
+  "relevant_when": "The file renders AccountCard",
+  "context": "balance and change are numbers, not formatted strings. number shows only its last four digits; change is signed and coloured by the component; asOf is a spelled-out date.",
+  "scope": "file",
+  "scope_reason": "Each file can be judged on its own: everything the rule needs is in the file.",
+  "checklist": [
+    {
+      "name": "required-props",
+      "rule": "Each AccountCard has name and a numeric balance"
+    },
+    {
+      "name": "numeric-amounts",
+      "rule": "balance and change are passed as numbers, not formatted strings"
+    },
+    {
+      "name": "asof-spelled-out",
+      "rule": "asOf, when given, is a spelled-out date such as '27 October 2026'"
+    }
+  ],
+  "references": [
+    {
+      "type": "file",
+      "filename": "plugins/design-system/skills/ui-components/SKILL.md",
+      "line_no": 38
+    }
+  ]
+}

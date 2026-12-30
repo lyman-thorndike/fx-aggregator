@@ -171,3 +171,7 @@ Rules for it:
 ## Skills
 
 Agent skills live in `.agents/skills/`. Start with `fx-aggregation`.
+
+# Agent Rules <!-- tessl-managed -->
+
+@.tessl/RULES.md follow the [instructions](.tessl/RULES.md)

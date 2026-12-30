@@ -1,0 +1,21 @@
+{
+  "name": "Only the approved taglines",
+  "instruction": "Use one of the brand's four taglines, with 'Kept in good order.' as the primary, wherever a tagline appears",
+  "relevant_when": "The file contains a tagline in a hero, masthead, cover or marketing section",
+  "context": "The approved taglines are 'Kept in good order.' (primary), 'Patient since 1812.', 'Counsel, kept quietly.' and 'From State Street, for the long term.'. Invented taglines are outside the brand.",
+  "scope": "file",
+  "scope_reason": "Each file can be judged on its own: everything the rule needs is in the file.",
+  "checklist": [
+    {
+      "name": "approved-tagline",
+      "rule": "Every tagline in the file is one of the four approved taglines, verbatim"
+    }
+  ],
+  "references": [
+    {
+      "type": "file",
+      "filename": "plugins/design-system/skills/brand-voice/SKILL.md",
+      "line_no": 34
+    }
+  ]
+}

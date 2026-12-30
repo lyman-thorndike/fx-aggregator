@@ -1,0 +1,25 @@
+{
+  "name": "Money in tabular numerals, right-aligned",
+  "instruction": "Set money in the figure style with tabular numerals, right-aligned",
+  "relevant_when": "The file styles money figures",
+  "context": "Money columns line up digit for digit: font-variant-numeric: tabular-nums, text-align: right, and the figure style (15/20 500).",
+  "scope": "file",
+  "scope_reason": "Each file can be judged on its own: everything the rule needs is in the file.",
+  "checklist": [
+    {
+      "name": "tabular-nums",
+      "rule": "Money figures use font-variant-numeric: tabular-nums"
+    },
+    {
+      "name": "right-aligned",
+      "rule": "Money figures in columns or cards are right-aligned"
+    }
+  ],
+  "references": [
+    {
+      "type": "file",
+      "filename": "plugins/design-system/skills/design-tokens/SKILL.md",
+      "line_no": 41
+    }
+  ]
+}

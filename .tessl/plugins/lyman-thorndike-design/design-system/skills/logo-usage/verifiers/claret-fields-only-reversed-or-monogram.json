@@ -1,0 +1,21 @@
+{
+  "name": "Large claret fields only behind the reversed logo",
+  "instruction": "Use large claret fields only as the reversed band or the monogram square",
+  "relevant_when": "The file builds a header, footer, hero or band with the logo",
+  "context": "A large block of claret is reserved for the band behind the reversed wordmark and the monogram's own square.",
+  "scope": "file",
+  "scope_reason": "Each file can be judged on its own: everything the rule needs is in the file.",
+  "checklist": [
+    {
+      "name": "no-other-claret-fields",
+      "rule": "The only large claret background is the band behind the reversed wordmark"
+    }
+  ],
+  "references": [
+    {
+      "type": "file",
+      "filename": "plugins/design-system/skills/logo-usage/SKILL.md",
+      "line_no": 31
+    }
+  ]
+}

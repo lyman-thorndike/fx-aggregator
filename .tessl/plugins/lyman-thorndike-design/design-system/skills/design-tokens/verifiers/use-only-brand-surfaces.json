@@ -1,0 +1,30 @@
+{
+  "name": "Paper page, card and vellum surfaces",
+  "instruction": "Use paper for the page and only card or vellum for other surfaces, never pure white",
+  "relevant_when": "The file sets background colours",
+  "context": "paper is always the page background. card is for cards and statements; vellum for table headers, sidebars and quiet panels. The claret band behind the reversed wordmark and the primary button are not surfaces.",
+  "scope": "file",
+  "scope_reason": "Each file can be judged on its own: everything the rule needs is in the file.",
+  "checklist": [
+    {
+      "name": "paper-page",
+      "rule": "A page or body background, if set, is var(--paper)",
+      "relevant_when": "The file sets a page or body background"
+    },
+    {
+      "name": "only-card-vellum-surfaces",
+      "rule": "Other surface backgrounds use var(--card) or var(--vellum)"
+    },
+    {
+      "name": "no-pure-white",
+      "rule": "No background is white, #fff or #ffffff"
+    }
+  ],
+  "references": [
+    {
+      "type": "file",
+      "filename": "plugins/design-system/skills/design-tokens/SKILL.md",
+      "line_no": 21
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "name": "Square corners, 4px at most",
+  "instruction": "Keep corners square by default, give controls radius-sm, and never exceed radius-md",
+  "relevant_when": "The file sets border-radius",
+  "context": "--radius-none is the default and controls take --radius-sm. Nothing exceeds --radius-md (4px), so pills, circles on controls and rounded cards are out.",
+  "scope": "file",
+  "scope_reason": "Each file can be judged on its own: everything the rule needs is in the file.",
+  "checklist": [
+    {
+      "name": "radius-tokens",
+      "rule": "Every border-radius is var(--radius-none), var(--radius-sm) or var(--radius-md)"
+    },
+    {
+      "name": "no-radius-over-4px",
+      "rule": "No border-radius exceeds 4px"
+    }
+  ],
+  "references": [
+    {
+      "type": "file",
+      "filename": "plugins/design-system/skills/design-tokens/SKILL.md",
+      "line_no": 47
+    }
+  ]
+}

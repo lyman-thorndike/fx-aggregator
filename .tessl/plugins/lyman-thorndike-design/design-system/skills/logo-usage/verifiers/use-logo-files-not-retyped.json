@@ -1,0 +1,25 @@
+{
+  "name": "Logo from the files, never re-typed",
+  "instruction": "Use the logo files in assets/logos/ or the Wordmark component, never re-type the name in a font",
+  "relevant_when": "The file shows the firm's logo",
+  "context": "The logo files have the letters converted to outlines so they render the same everywhere. 'LYMAN, THORNDIKE' set in Old Standard TT by hand is a re-typed logo, even if it looks close.",
+  "scope": "file",
+  "scope_reason": "Each file can be judged on its own: everything the rule needs is in the file.",
+  "checklist": [
+    {
+      "name": "uses-files-or-component",
+      "rule": "The logo is rendered from an assets/logos/ file or the Wordmark component"
+    },
+    {
+      "name": "no-retyped-name",
+      "rule": "The file does not set the firm's name in text styled to look like the logo"
+    }
+  ],
+  "references": [
+    {
+      "type": "file",
+      "filename": "plugins/design-system/skills/logo-usage/SKILL.md",
+      "line_no": 8
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "name": "Statements and letters stay on paper",
+  "instruction": "Keep statements, letters and client records on the paper theme",
+  "relevant_when": "The file renders a statement, letter or client record",
+  "context": "The dark theme is an opt-in for working screens such as the trader UI. Anything a client keeps as a record stays on paper whatever the user's theme.",
+  "scope": "file",
+  "scope_reason": "Each file can be judged on its own: everything the rule needs is in the file.",
+  "checklist": [
+    {
+      "name": "records-on-paper",
+      "rule": "The statement, letter or client-record view does not include a ThemeToggle and does not switch to the dark theme"
+    }
+  ],
+  "references": [
+    {
+      "type": "file",
+      "filename": "plugins/design-system/skills/design-tokens/SKILL.md",
+      "line_no": 34
+    }
+  ]
+}

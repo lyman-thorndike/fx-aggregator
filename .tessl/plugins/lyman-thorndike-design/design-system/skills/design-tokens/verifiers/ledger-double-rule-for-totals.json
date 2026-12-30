@@ -1,0 +1,26 @@
+{
+  "name": "Totals marked by the ledger double rule",
+  "instruction": "Mark totals and the end of a statement with the ledger double rule: two hairline (or claret) rules 4px apart",
+  "relevant_when": "The file renders a total row, a summed figure or the end of a statement",
+  "context": "The double rule is the brand's signature detail. LedgerTable draws it itself; hand-built totals must too.",
+  "scope": "file",
+  "scope_reason": "Each file can be judged on its own: everything the rule needs is in the file.",
+  "checklist": [
+    {
+      "name": "double-rule-on-totals",
+      "rule": "Each total is marked with two rules 4px apart in hairline or claret"
+    }
+  ],
+  "references": [
+    {
+      "type": "file",
+      "filename": "plugins/design-system/skills/design-tokens/SKILL.md",
+      "line_no": 49
+    },
+    {
+      "type": "file",
+      "filename": "plugins/design-system/skills/design-tokens/references/ledger-double-rule.md",
+      "line_no": 5
+    }
+  ]
+}

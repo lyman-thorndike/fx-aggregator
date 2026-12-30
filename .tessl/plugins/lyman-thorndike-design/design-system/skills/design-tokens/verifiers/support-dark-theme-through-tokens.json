@@ -1,0 +1,25 @@
+{
+  "name": "Dark theme only through the tokens",
+  "instruction": "Support the dark theme only through the shared token names, with no separate dark stylesheet or prefers-color-scheme rules",
+  "relevant_when": "The file contains dark-theme styling or prefers-color-scheme",
+  "context": "The paper and dark themes share token names; only their values change under [data-theme=\"dark\"] in tokens/tokens.css. Styling with var(--…) is all it takes, and extra dark rules fight the ThemeToggle.",
+  "scope": "file",
+  "scope_reason": "Each file can be judged on its own: everything the rule needs is in the file.",
+  "checklist": [
+    {
+      "name": "no-dark-overrides",
+      "rule": "The file contains no [data-theme=\"dark\"] selectors or other dark-theme overrides"
+    },
+    {
+      "name": "no-prefers-color-scheme",
+      "rule": "The file contains no @media (prefers-color-scheme) rules"
+    }
+  ],
+  "references": [
+    {
+      "type": "file",
+      "filename": "plugins/design-system/skills/design-tokens/SKILL.md",
+      "line_no": 34
+    }
+  ]
+}

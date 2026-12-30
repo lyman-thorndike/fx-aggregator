@@ -1,0 +1,25 @@
+{
+  "name": "on-claret text only on claret",
+  "instruction": "Use on-claret for text on claret, and nowhere else",
+  "relevant_when": "The file places text on claret or uses the on-claret token",
+  "context": "on-claret is the label colour of the primary button and of any text on a claret field.",
+  "scope": "file",
+  "scope_reason": "Each file can be judged on its own: everything the rule needs is in the file.",
+  "checklist": [
+    {
+      "name": "claret-text-uses-on-claret",
+      "rule": "Text on a claret background uses var(--on-claret)"
+    },
+    {
+      "name": "on-claret-not-elsewhere",
+      "rule": "var(--on-claret) is not used for text on any non-claret background"
+    }
+  ],
+  "references": [
+    {
+      "type": "file",
+      "filename": "plugins/design-system/skills/design-tokens/SKILL.md",
+      "line_no": 30
+    }
+  ]
+}

@@ -1,0 +1,25 @@
+{
+  "name": "Display face 22px and up, never bold",
+  "instruction": "Use the display face (Old Standard TT) only at 22px and up, and never bold",
+  "relevant_when": "The file sets type in the display face",
+  "context": "--font-display is for the display (48/52) and heading (28/34) styles. Smaller text is Public Sans.",
+  "scope": "file",
+  "scope_reason": "Each file can be judged on its own: everything the rule needs is in the file.",
+  "checklist": [
+    {
+      "name": "display-22px-plus",
+      "rule": "Text set in var(--font-display) is 22px or larger"
+    },
+    {
+      "name": "display-not-bold",
+      "rule": "Text set in var(--font-display) is not bold (weight 400)"
+    }
+  ],
+  "references": [
+    {
+      "type": "file",
+      "filename": "plugins/design-system/skills/design-tokens/SKILL.md",
+      "line_no": 38
+    }
+  ]
+}

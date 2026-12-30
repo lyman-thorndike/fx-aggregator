@@ -1,0 +1,43 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": ["dryRun", "findings"],
+  "properties": {
+    "dryRun": {
+      "type": "boolean",
+      "description": "Whether the run was a dry run that changed nothing."
+    },
+    "findings": {
+      "type": "array",
+      "description": "Each finding this run changed, or in a dry run would have changed, follow-ups of findings with links included.",
+      "items": {
+        "type": "object",
+        "required": ["title", "url", "outcome", "reason"],
+        "properties": {
+          "title": { "type": "string" },
+          "url": {
+            "type": "string",
+            "description": "The finding's page in the Tessl web app."
+          },
+          "outcome": {
+            "type": "string",
+            "description": "What this run decided: resolved, duplicate, ignored, for a person, or ticket."
+          },
+          "ticket": {
+            "type": "string",
+            "description": "The URL of the finding's ticket, when it has one."
+          },
+          "owner": {
+            "type": "string",
+            "description": "The person the finding's ticket is, or in a dry run would be, assigned to."
+          },
+          "ownerReason": {
+            "type": "string",
+            "description": "Why that person owns the ticket."
+          },
+          "reason": { "type": "string" }
+        }
+      }
+    }
+  }
+}

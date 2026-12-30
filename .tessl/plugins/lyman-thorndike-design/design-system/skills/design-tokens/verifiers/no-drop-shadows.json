@@ -1,0 +1,21 @@
+{
+  "name": "No drop shadows",
+  "instruction": "Separate with hairline rules and surface changes, never drop shadows",
+  "relevant_when": "The file contains shadow styling",
+  "context": "Rules, not shadows, is the brand's shape principle. No box-shadow, text-shadow or drop-shadow filter anywhere, including on hover or focus. 'box-shadow: none' is fine. A focus ring drawn with outline is not a shadow.",
+  "scope": "file",
+  "scope_reason": "Each file can be judged on its own: everything the rule needs is in the file.",
+  "checklist": [
+    {
+      "name": "no-shadows",
+      "rule": "The file sets no box-shadow, text-shadow or filter: drop-shadow other than none"
+    }
+  ],
+  "references": [
+    {
+      "type": "file",
+      "filename": "plugins/design-system/skills/design-tokens/SKILL.md",
+      "line_no": 46
+    }
+  ]
+}

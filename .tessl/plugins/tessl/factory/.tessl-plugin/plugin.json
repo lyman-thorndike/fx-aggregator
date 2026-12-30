@@ -1,0 +1,13 @@
+{
+  "name": "tessl/factory",
+  "version": "1.2.22",
+  "description": "Skills that Tessl factory loops run: implement a Linear, GitHub or Jira issue as a pull request, shepherd that pull request through review and checks, wake the shepherd for pull requests that a push to their base branch left in conflict, including a Jira one still assigned to Tessl, and keep the work in step when a person stops, ends, answers or closes it.",
+  "skills": [
+    "skills/implement-linear",
+    "skills/implement-github-issue",
+    "skills/implement-jira",
+    "skills/shepherd",
+    "skills/merge-conflict-sweep",
+    "skills/follow-ticket-changes"
+  ]
+}

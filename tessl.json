@@ -1,8 +1,93 @@
 {
-  "name": "lyman-thorndike-etrading/fx-aggregator",
-  "mode": "managed",
+  "name": "lyman-thorndike-markets/fx-aggregator",
+  "mode": "vendored",
+  "dependencies": {
+    "tessl/factory": {
+      "version": "1.2.22"
+    },
+    "tessl/tessl-verify": {
+      "version": "0.1.1"
+    },
+    "lyman-thorndike-compliance/engineering-controls": {
+      "version": "2.1.0"
+    },
+    "lyman-thorndike-design/design-system": {
+      "version": "1.5.1"
+    },
+    "lyman-thorndike-platform/jira-tickets": {
+      "version": "0.2.3"
+    }
+  },
   "agents": [
     "codex"
   ],
-  "dependencies": {}
+  "verify": {
+    "groups": {
+      "ds-brand-voice": {
+        "path": ".tessl/plugins/lyman-thorndike-design/design-system/skills/brand-voice/verifiers/*.json",
+        "level": "warn",
+        "include": [
+          "src/main/resources/static/**/*.html",
+          "src/main/resources/static/**/*.css",
+          "src/main/resources/static/**/*.js",
+          "src/main/resources/templates/**/*.html"
+        ],
+        "exclude": [
+          "**/*.min.js",
+          "**/*.min.css",
+          "**/vendor/**"
+        ]
+      },
+      "ds-design-tokens": {
+        "path": ".tessl/plugins/lyman-thorndike-design/design-system/skills/design-tokens/verifiers/*.json",
+        "level": "warn",
+        "include": [
+          "src/main/resources/static/**/*.html",
+          "src/main/resources/static/**/*.css",
+          "src/main/resources/static/**/*.js",
+          "src/main/resources/templates/**/*.html"
+        ],
+        "exclude": [
+          "**/*.min.js",
+          "**/*.min.css",
+          "**/vendor/**"
+        ]
+      },
+      "ds-logo": {
+        "path": ".tessl/plugins/lyman-thorndike-design/design-system/skills/logo-usage/verifiers/*.json",
+        "level": "warn",
+        "include": [
+          "src/main/resources/static/**/*.html",
+          "src/main/resources/static/**/*.css",
+          "src/main/resources/static/**/*.js",
+          "src/main/resources/templates/**/*.html"
+        ],
+        "exclude": [
+          "**/*.min.js",
+          "**/*.min.css",
+          "**/vendor/**"
+        ]
+      },
+      "ds-components": {
+        "path": ".tessl/plugins/lyman-thorndike-design/design-system/skills/ui-components/verifiers/*.json",
+        "level": "warn",
+        "include": [
+          "src/main/resources/static/**/*.html",
+          "src/main/resources/static/**/*.css",
+          "src/main/resources/static/**/*.js",
+          "src/main/resources/templates/**/*.html"
+        ],
+        "exclude": [
+          "**/*.min.js",
+          "**/*.min.css",
+          "**/vendor/**"
+        ],
+        "verifiers": {
+          "load-assets-in-order": {
+            "level": "error"
+          }
+        }
+      }
+    }
+  }
 }

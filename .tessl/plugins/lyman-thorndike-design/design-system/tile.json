@@ -1,0 +1,31 @@
+{
+  "name": "lyman-thorndike-design/design-system",
+  "version": "1.5.1",
+  "summary": "Build Lyman, Thorndike web front ends with the design system: always-on rules for copy, visual design and components, plus skills for brand voice, colour, type and spacing tokens, the shared components, and logo usage.",
+  "private": true,
+  "skills": {
+    "brand-voice": {
+      "path": "skills/brand-voice/SKILL.md"
+    },
+    "design-tokens": {
+      "path": "skills/design-tokens/SKILL.md"
+    },
+    "logo-usage": {
+      "path": "skills/logo-usage/SKILL.md"
+    },
+    "ui-components": {
+      "path": "skills/ui-components/SKILL.md"
+    }
+  },
+  "rules": {
+    "brand-voice": {
+      "rules": "rules/brand-voice.md"
+    },
+    "visual-design": {
+      "rules": "rules/visual-design.md"
+    },
+    "components-and-logo": {
+      "rules": "rules/components-and-logo.md"
+    }
+  }
+}

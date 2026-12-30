@@ -1,0 +1,58 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "description": "Give at most one subject: LINEAR_ISSUE_IDENTIFIER, GITHUB_ISSUE_NUMBER, GITHUB_PR_NUMBER, or JIRA_SITE_CLOUD_ID with JIRA_ISSUE_ID, fitting TICKET_CHANGE; the skill checks that.",
+  "properties": {
+    "TICKET_CHANGE": {
+      "type": "string",
+      "enum": [
+        "taken-back",
+        "issue-ended",
+        "replied",
+        "session-opened",
+        "pr-closed"
+      ],
+      "description": "What a person did: took an issue back, ended an issue, replied to Tessl's question, opened a Tessl session on a Linear issue, or closed a Tessl pull request."
+    },
+    "LINEAR_ISSUE_IDENTIFIER": {
+      "type": "string",
+      "pattern": "^[A-Z][A-Z0-9]*-[1-9][0-9]*$",
+      "description": "The Linear issue the change concerns, such as ABC-123. Default: the Linear issue the trigger events name."
+    },
+    "GITHUB_ISSUE_NUMBER": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]*$",
+      "description": "The number of the GitHub issue the change concerns, in the repository the trigger events name, else the repository the run is cloned from. Default: the GitHub issue the trigger events name."
+    },
+    "JIRA_ISSUE_ID": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]{0,18}$",
+      "description": "The numeric id of the Jira issue a taken-back or issue-ended change concerns, on the site JIRA_SITE_CLOUD_ID names. Default: the Jira issue the trigger events name."
+    },
+    "JIRA_SITE_CLOUD_ID": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The cloud id of the Jira site JIRA_ISSUE_ID is on. Default: the site the trigger events name."
+    },
+    "JIRA_ISSUE_KEY": {
+      "type": "string",
+      "pattern": "^[A-Za-z][A-Za-z0-9_]*-[1-9][0-9]*$",
+      "description": "The Jira issue's key, such as ABC-123, for the run output. Default: the key the trigger events name."
+    },
+    "GITHUB_PR_NUMBER": {
+      "type": "string",
+      "pattern": "^[1-9][0-9]*$",
+      "description": "The number of the pull request the change concerns, in the repository the trigger events name, else the repository the run is cloned from. Default: the pull request the trigger events name."
+    },
+    "GITHUB_ISSUE_LABEL": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The label that hands a GitHub issue to Tessl. Wins over ISSUE_LABEL. Default: ISSUE_LABEL, then tessl."
+    },
+    "ISSUE_LABEL": {
+      "type": "string",
+      "description": "The label that hands a GitHub issue to Tessl, used when GITHUB_ISSUE_LABEL is not given. Default: tessl."
+    }
+  },
+  "required": ["TICKET_CHANGE"]
+}

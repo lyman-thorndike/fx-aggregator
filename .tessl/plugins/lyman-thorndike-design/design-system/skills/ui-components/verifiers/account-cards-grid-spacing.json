@@ -1,0 +1,21 @@
+{
+  "name": "AccountCards in a grid space-6 apart",
+  "instruction": "Lay several AccountCards in a grid space-6 apart",
+  "relevant_when": "The file renders more than one AccountCard",
+  "context": "Several account summaries sit in a grid with a gap of var(--space-6) (24px).",
+  "scope": "file",
+  "scope_reason": "Each file can be judged on its own: everything the rule needs is in the file.",
+  "checklist": [
+    {
+      "name": "grid-space-6",
+      "rule": "Multiple AccountCards are laid out in a grid with gap var(--space-6)"
+    }
+  ],
+  "references": [
+    {
+      "type": "file",
+      "filename": "plugins/design-system/skills/ui-components/SKILL.md",
+      "line_no": 33
+    }
+  ]
+}

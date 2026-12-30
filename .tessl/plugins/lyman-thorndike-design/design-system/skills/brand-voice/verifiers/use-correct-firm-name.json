@@ -1,0 +1,29 @@
+{
+  "name": "Firm name in its correct forms",
+  "instruction": "Write the firm's name as 'Lyman, Thorndike & Co.' in full or 'Lyman Thorndike' in running text and UI, never as an acronym or 'LT Bank'",
+  "relevant_when": "The file contains user-facing text that names the firm",
+  "context": "The full name keeps its comma: 'Lyman, Thorndike & Co.'. The short form in running text and UI drops both the comma and '& Co.'. Code identifiers such as LymanThorndike, file paths and the logo's own artwork are not copy and are exempt.",
+  "scope": "file",
+  "scope_reason": "Each file can be judged on its own: everything the rule needs is in the file.",
+  "checklist": [
+    {
+      "name": "full-name-correct",
+      "rule": "Every user-facing use of the full name is exactly 'Lyman, Thorndike & Co.', with the comma"
+    },
+    {
+      "name": "short-form-correct",
+      "rule": "Every user-facing short form is 'Lyman Thorndike', with no comma and no '& Co.'"
+    },
+    {
+      "name": "no-acronym-or-bank",
+      "rule": "No user-facing string names the firm 'LT Bank', 'Lyman Bank', 'LT' or any other acronym"
+    }
+  ],
+  "references": [
+    {
+      "type": "file",
+      "filename": "plugins/design-system/skills/brand-voice/SKILL.md",
+      "line_no": 12
+    }
+  ]
+}

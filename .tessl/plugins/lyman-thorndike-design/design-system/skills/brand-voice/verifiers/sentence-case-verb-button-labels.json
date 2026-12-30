@@ -1,0 +1,25 @@
+{
+  "name": "Button labels are sentence-case verbs",
+  "instruction": "Write action button labels as short verbs in sentence case, such as 'Download statement' or 'Approve transfer'",
+  "relevant_when": "The file defines labels for buttons that perform an action",
+  "context": "An action button's label starts with a verb and capitalises only its first word and proper nouns. 'OK', 'Submit Now' and 'Download Statement' don't follow it. Options in a switch or segmented control, such as ThemeToggle's 'Light', 'Dark' and 'System', name a choice rather than an action and are exempt.",
+  "scope": "file",
+  "scope_reason": "Each file can be judged on its own: everything the rule needs is in the file.",
+  "checklist": [
+    {
+      "name": "starts-with-verb",
+      "rule": "Each action button label starts with a verb"
+    },
+    {
+      "name": "sentence-case",
+      "rule": "Each action button label is in sentence case, with only the first word and proper nouns capitalised"
+    }
+  ],
+  "references": [
+    {
+      "type": "file",
+      "filename": "plugins/design-system/skills/brand-voice/SKILL.md",
+      "line_no": 22
+    }
+  ]
+}

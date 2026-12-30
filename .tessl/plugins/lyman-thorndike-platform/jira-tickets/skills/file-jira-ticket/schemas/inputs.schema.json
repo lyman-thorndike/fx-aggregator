@@ -1,0 +1,38 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "required": ["JIRA_SITE", "JIRA_PROJECT_KEY"],
+  "properties": {
+    "FINDING_ID": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]+$",
+      "description": "The Finding to file, for a manual launch. Default: the finding the tessl:finding.created trigger event names."
+    },
+    "TESSL_PROJECT_ID": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9_-]+$",
+      "description": "The Tessl project the Finding belongs to, for a manual launch. Default: the project the trigger event names."
+    },
+    "JIRA_SITE": {
+      "type": "string",
+      "minLength": 1,
+      "pattern": "^(https://)?[A-Za-z0-9.-]+/?$",
+      "description": "The Jira Cloud site, for example acme.atlassian.net or https://acme.atlassian.net. Only HTTPS is accepted."
+    },
+    "JIRA_PROJECT_KEY": {
+      "type": "string",
+      "pattern": "^[A-Z][A-Z0-9_]*$",
+      "description": "The key of the Jira project tickets are filed in, for example SEC."
+    },
+    "JIRA_ISSUE_TYPE": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The issue type to file. Default: Bug."
+    },
+    "JIRA_TESSL_ACCOUNT_ID": {
+      "type": "string",
+      "minLength": 1,
+      "description": "The Jira account ID of the Tessl app user that factory-fixable tickets are assigned to. Without it, every ticket is left unassigned for a person."
+    }
+  }
+}

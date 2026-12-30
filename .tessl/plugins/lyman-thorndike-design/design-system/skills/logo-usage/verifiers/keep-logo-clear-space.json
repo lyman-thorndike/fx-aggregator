@@ -1,0 +1,21 @@
+{
+  "name": "Clear space of one cap height",
+  "instruction": "Keep clear space of at least the logo's cap height on every side",
+  "relevant_when": "The file places the logo",
+  "context": "Nothing (text, borders, other images) may come closer than one cap height to the logo on any side.",
+  "scope": "file",
+  "scope_reason": "Each file can be judged on its own: everything the rule needs is in the file.",
+  "checklist": [
+    {
+      "name": "clear-space",
+      "rule": "The logo has padding or margin on every side at least equal to its cap height"
+    }
+  ],
+  "references": [
+    {
+      "type": "file",
+      "filename": "plugins/design-system/skills/logo-usage/SKILL.md",
+      "line_no": 27
+    }
+  ]
+}

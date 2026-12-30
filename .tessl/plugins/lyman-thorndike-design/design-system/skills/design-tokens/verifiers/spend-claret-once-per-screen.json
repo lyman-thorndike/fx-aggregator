@@ -1,0 +1,30 @@
+{
+  "name": "Claret spent once, in its brand roles",
+  "instruction": "Use claret for one emphasis per screen and only in its brand roles: the wordmark, the primary button and the ledger double rule",
+  "relevant_when": "The file uses the claret token",
+  "context": "claret is the brand colour. It is never body text, a page background, the colour of negative numbers, or a second claret action on the same screen. A component's own preview page, which shows each variant side by side, is not a screen.",
+  "scope": "file",
+  "scope_reason": "Each file can be judged on its own: everything the rule needs is in the file.",
+  "checklist": [
+    {
+      "name": "one-claret-action",
+      "rule": "The screen has no more than one claret-coloured action",
+      "relevant_when": "The file renders a screen"
+    },
+    {
+      "name": "claret-not-text-or-page",
+      "rule": "var(--claret) is not used for body text or a page background"
+    },
+    {
+      "name": "claret-not-negative",
+      "rule": "Negative numbers are not coloured claret"
+    }
+  ],
+  "references": [
+    {
+      "type": "file",
+      "filename": "plugins/design-system/skills/design-tokens/SKILL.md",
+      "line_no": 24
+    }
+  ]
+}
