@@ -63,3 +63,13 @@ resource "cloudflare_dns_record" "fx_aggregator" {
   proxied = false
   comment = "fx-aggregator on Cloud Run (fx-aggregator/infra)"
 }
+
+# Created by hand by a verified owner of lymanthorndike.co (gcloud beta run
+# domain-mappings create): creating a mapping needs one, and Search Console won't
+# take fx-aggregator-infra as an owner. Reading and managing it needs only Cloud
+# Run rights, so Terraform owns it from here. A change that replaces it needs a
+# verified owner to create it again.
+import {
+  to = module.fx_aggregator.google_cloud_run_domain_mapping.this[0]
+  id = "locations/${var.region}/namespaces/${var.project_id}/domainmappings/${local.custom_domain}"
+}

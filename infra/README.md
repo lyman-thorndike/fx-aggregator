@@ -80,9 +80,12 @@ The service also answers on `fxagg.lymanthorndike.co`, through a Cloud Run domai
 (the module's `custom_domain`) and a CNAME to `ghs.googlehosted.com` in Cloudflare, created
 here, unproxied, so Google can issue the certificate.
 
-- **Google:** the mapping needs `lymanthorndike.co` verified in Google Search Console,
-  with `fx-aggregator-infra@lyman-thorndike.iam.gserviceaccount.com` added as a verified
-  owner. That's a one-time step by hand, outside Terraform.
+- **Google:** creating a domain mapping needs a verified owner of `lymanthorndike.co`,
+  and Search Console won't add a service account as one. So a verified owner created the
+  mapping by hand (`gcloud beta run domain-mappings create --service fx-aggregator
+  --domain fxagg.lymanthorndike.co --region us-west1`), and Terraform imports it. Managing
+  it needs only Cloud Run rights. If a change ever replaces it, a verified owner has to
+  create it again. Keep the `google-site-verification` TXT record on the zone's apex.
 - **Cloudflare:** the workflow gets `CLOUDFLARE_API_TOKEN` from the markets zone's vault in
   Keycard (`cloudflare.tf` in `lyman-thorndike/keycard`): `plan` gets a token with Zone:Read
   and DNS:Read on the zone, `apply` one with Zone:Read and DNS:Edit. Cloudflare doesn't
