@@ -19,6 +19,9 @@
     },
     "lyman-thorndike-platform/java-standard": {
       "version": "0.1.0"
+    },
+    "lyman-thorndike-platform/launchdarkly": {
+      "version": "1.2.0"
     }
   },
   "agents": [

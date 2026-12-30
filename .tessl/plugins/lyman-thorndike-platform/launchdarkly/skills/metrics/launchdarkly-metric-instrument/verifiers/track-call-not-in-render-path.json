@@ -1,0 +1,21 @@
+{
+  "name": "LaunchDarkly track() is not called while rendering",
+  "instruction": "A LaunchDarkly track call runs where the tracked action happens, such as an event handler, submit callback, mutation completion or request handler, and not in a UI component's render path",
+  "relevant_when": "A UI component file (React, Vue, Svelte, SwiftUI, Jetpack Compose or similar) that calls track, trackEvent, trackMetric, trackData, Track, TrackEvent, TrackMetric or TrackData on a LaunchDarkly client (obtained from a LaunchDarkly SDK import, useLDClient, or LDClient.get())",
+  "context": "The skill warns that a track call in the wrong place, for example a render method instead of a submit handler, produces misleading data: the event fires on every render rather than once per user action, inflating counts and conversion rates.",
+  "sources": [
+    {
+      "type": "file",
+      "filename": "skills/metrics/launchdarkly-metric-instrument/SKILL.md",
+      "tile": "lyman-thorndike-platform/launchdarkly@1.1.0"
+    }
+  ],
+  "checklist": [
+    {
+      "name": "not-in-render-path",
+      "rule": "No track call sits directly in a UI component's render body (the top level of a function component, a class component's render method, or a template expression); calls in event handlers, callbacks, or effects tied to a specific action pass"
+    }
+  ],
+  "scope": "file",
+  "scope_reason": "The track call and the function or component that encloses it are visible in one source file."
+}

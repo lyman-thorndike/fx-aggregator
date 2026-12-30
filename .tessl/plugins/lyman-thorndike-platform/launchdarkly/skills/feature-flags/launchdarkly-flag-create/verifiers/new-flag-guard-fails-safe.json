@@ -1,0 +1,40 @@
+{
+  "name": "New flag guards fail safe to the pre-change path",
+  "instruction": "A newly added LaunchDarkly flag check passes a fallback default that selects the pre-change behavior, and the control branch keeps that behavior without calling any of the new code",
+  "relevant_when": "A diff that adds a LaunchDarkly flag evaluation that was not there before: a call such as variation, boolVariation, bool_variation, BoolVariation, stringVariation or variationDetail with a flag key, a read of a flag from useFlags() or props.flags, or a call to the repo's flag wrapper with a flag key, and that wraps code in a conditional on the result. Not applicable when the diff only changes the default argument of an evaluation that already existed, or only removes evaluations.",
+  "context": "The fallback default is what users get when the SDK cannot reach LaunchDarkly or is not yet initialized, and new flags are created OFF, so the merge must ship the old behavior. If the default selects the new path, or the control branch already calls new code, an outage or a flag that never turns on exposes unreleased behavior with no kill switch.",
+  "sources": [
+    {
+      "type": "file",
+      "filename": "skills/feature-flags/launchdarkly-flag-create/SKILL.md",
+      "tile": "lyman-thorndike-platform/launchdarkly@1.1.0"
+    },
+    {
+      "type": "file",
+      "filename": "skills/feature-flags/launchdarkly-flag-create/references/flag-types.md",
+      "tile": "lyman-thorndike-platform/launchdarkly@1.1.0"
+    },
+    {
+      "type": "file",
+      "filename": "skills/feature-flags/flag-and-release-change/references/pr-wiring.md",
+      "tile": "lyman-thorndike-platform/launchdarkly@1.1.0"
+    }
+  ],
+  "checklist": [
+    {
+      "name": "default-selects-control",
+      "rule": "The fallback default passed to each added evaluation (the last argument of a direct SDK call, or the default given to the wrapper) makes the guard take the branch that holds the pre-change behavior, for example false for a boolean guard whose true branch holds the added code, or the control value for a multivariate guard",
+      "relevant_when": "The added evaluation passes its default at the call site; not applicable to useFlags() or props.flags reads, whose defaults live in provider configuration"
+    },
+    {
+      "name": "control-branch-has-no-new-code",
+      "rule": "The branch taken when the flag is off or at its default contains no call to functions, components or modules that the same diff introduces"
+    },
+    {
+      "name": "old-path-retained",
+      "rule": "The diff does not delete the pre-change implementation that the control branch falls back to; the old behavior is still reachable when the flag is off"
+    }
+  ],
+  "scope": "diff",
+  "scope_reason": "Telling the new path from the pre-change path needs the added and removed lines, which only a diff shows."
+}

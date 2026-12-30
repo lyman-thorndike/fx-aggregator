@@ -1,0 +1,30 @@
+{
+  "name": "Removed flag collapses to one branch",
+  "instruction": "When a LaunchDarkly flag evaluation is removed, the code keeps exactly one of its branches and leaves no conditional on a hardcoded flag value",
+  "relevant_when": "A diff that deletes a LaunchDarkly flag evaluation (variation, boolVariation, bool_variation, BoolVariation, variationDetail, a useFlags() or props.flags read, or the repo's flag wrapper called with a flag key) and does not re-add an evaluation of the same flag key elsewhere in the diff",
+  "context": "Cleanup hardcodes the variation production already serves. Keeping parts of both branches changes behavior, and leaving if (true) or a variable fixed to the old flag value keeps dead code that readers mistake for a live toggle.",
+  "sources": [
+    {
+      "type": "file",
+      "filename": "skills/feature-flags/launchdarkly-flag-cleanup/SKILL.md",
+      "tile": "lyman-thorndike-platform/launchdarkly@1.1.0"
+    },
+    {
+      "type": "file",
+      "filename": "skills/feature-flags/launchdarkly-flag-cleanup/references/sdk-patterns.md",
+      "tile": "lyman-thorndike-platform/launchdarkly@1.1.0"
+    }
+  ],
+  "checklist": [
+    {
+      "name": "single-branch-kept",
+      "rule": "For each removed evaluation, the code that remains matches one branch of the original conditional (or switch case) and the other branches are deleted, not merged into it"
+    },
+    {
+      "name": "no-constant-conditional",
+      "rule": "The diff leaves no conditional, ternary or switch whose condition is a literal or a variable assigned a literal in place of the removed flag value, such as if (true), if (enabled) after const enabled = true, or switch ('new')"
+    }
+  ],
+  "scope": "diff",
+  "scope_reason": "Seeing which branch survived requires the removed and kept lines side by side, which only a diff shows."
+}
