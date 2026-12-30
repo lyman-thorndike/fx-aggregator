@@ -1,8 +1,10 @@
 name: ci
 
-# Proves a change is sound. Nothing here reaches Artifact Registry or Cloud Run. The image
-# CI builds is temporary: it goes to ttl.sh under a random name, expires after an hour,
-# and later jobs pull it by digest.
+# Proves a change is sound. Nothing here reaches Artifact Registry or Cloud Run.
+# Pull requests only build and test on the JVM, which takes under a minute. The native
+# image takes about five minutes, so it's built on pushes to main only, where its scan
+# and smoke test gate publish. That image is temporary: it goes to ttl.sh under a random
+# name, expires after an hour, and later jobs pull it by digest.
 on:
   push:
     branches: [main]
@@ -50,11 +52,12 @@ jobs:
       - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
       - run: ./gradlew build
 
-  # Builds the native image for Cloud Run's platform and pushes it to ttl.sh.
+  # Builds the native image for Cloud Run's platform and pushes it to ttl.sh, on main only.
   # ttl.sh is public and anyone can push to any name there, so the name is random and
   # everything downstream uses the digest this job reports, never the tag.
   image:
     needs: build
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     outputs:
       ref: ${{ steps.ref.outputs.ref }}
