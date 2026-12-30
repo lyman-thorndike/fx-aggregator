@@ -1,0 +1,43 @@
+/* Lyman, Thorndike & Co. — generated from tokens.json */
+:root, [data-theme="paper"] {
+  --paper: #f5f2ea;
+  --vellum: #ebe6d9;
+  --card: #fbf9f4;
+  --ink: #1f1b18;
+  --ink-muted: #5c554d;
+  --claret: #5b1e24;
+  --claret-deep: #451519;
+  --on-claret: var(--paper);
+  --verdigris: #3e6b60;
+  --verdigris-light: #8fb5aa;
+  --brick: #9a3324;
+  --granite: #8a8580;
+  --hairline: #d6d0c3;
+}
+[data-theme="dark"] {
+  --paper: #191614;
+  --vellum: #2b2622;
+  --card: #221e1b;
+  --ink: #ece6dc;
+  --ink-muted: #aaa196;
+  --claret: #953640;
+  --claret-deep: #7a2a33;
+  --on-claret: #f5f2ea;
+  --verdigris: #7fb3a5;
+  --verdigris-light: #8fb5aa;
+  --brick: #e8806c;
+  --granite: #7d756d;
+  --hairline: #3a342f;
+}
+:root {
+  --font-display: "Old Standard TT", "Iowan Old Style", Georgia, serif;
+  --font-sans: "Public Sans", "Helvetica Neue", Arial, sans-serif;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-4: 16px;
+  --space-6: 24px;
+  --space-10: 40px;
+  --radius-none: 0;
+  --radius-sm: 2px;
+  --radius-md: 4px;
+}
