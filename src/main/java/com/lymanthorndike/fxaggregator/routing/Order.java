@@ -5,7 +5,7 @@ import java.time.Instant;
 import java.util.List;
 
 public record Order(String id, Instant submittedAt, String pair, Side side, BigDecimal amount, String client,
-		Status status, BigDecimal filledAmount, BigDecimal vwap, List<Attempt> attempts) {
+		Status status, BigDecimal filledAmount, BigDecimal vwap, List<Attempt> attempts, boolean routingLimitReached) {
 
 	public enum Status { FILLED, PARTIALLY_FILLED, REJECTED }
 

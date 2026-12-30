@@ -38,7 +38,7 @@ class OrderControllerTest {
 		var first = controller.submit(ticket);
 		for (int index = 1; index < OrderController.HISTORY_LIMIT; index++) {
 			controller.remember(new Order("FXA-ORD-" + index, first.submittedAt(), first.pair(), first.side(),
-					first.amount(), null, first.status(), first.filledAmount(), first.vwap(), first.attempts()));
+					first.amount(), null, first.status(), first.filledAmount(), first.vwap(), first.attempts(), false));
 		}
 		var newest = controller.submit(ticket);
 		org.junit.jupiter.api.Assertions.assertEquals(OrderController.HISTORY_LIMIT, controller.history().size());
@@ -56,6 +56,7 @@ class OrderControllerTest {
 			.andExpect(status().isCreated())
 			.andExpect(jsonPath("$.id").isString())
 			.andExpect(jsonPath("$.status").value("FILLED"))
+			.andExpect(jsonPath("$.routingLimitReached").value(false))
 			.andExpect(jsonPath("$.attempts[0].provider").isString()).andReturn().getResponse();
 		String id = JsonPath.read(response.getContentAsString(), "$.id");
 		mvc.perform(post("/api/orders").contentType(MediaType.APPLICATION_JSON).content("""

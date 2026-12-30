@@ -8,9 +8,11 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
 import java.util.List;
+import java.util.stream.IntStream;
 
 import org.junit.jupiter.api.Test;
 
+import com.lymanthorndike.fxaggregator.book.AggregatedBook;
 import com.lymanthorndike.fxaggregator.book.BookBuilder;
 import com.lymanthorndike.fxaggregator.book.BookSource;
 import com.lymanthorndike.fxaggregator.pair.CurrencyPair;
@@ -44,6 +46,43 @@ class OrderRouterTest {
 		assertEquals(2, order.attempts().size());
 		assertEquals("alder", order.attempts().getLast().provider());
 		assertEquals(new BigDecimal("0.004"), order.attempts().getLast().slippage());
+	}
+
+	@Test
+	void sweepsRefreshedLiquidityBeyondInitialDepthOnBothSides() throws Exception {
+		var router = new OrderRouter(new BestPrice(), (level, side, size) -> new OrderRouter.Decision(80, true));
+		var amount = BigDecimal.valueOf(1_000_000_000);
+		for (var side : Side.values()) {
+			var snapshots = IntStream.range(0, 1_000).mapToObj(this::refreshedBook).iterator();
+			var order = router.route("FXA-ORD-000001", snapshots::next, side, amount, null);
+			assertEquals(Order.Status.FILLED, order.status());
+			assertEquals(amount, order.filledAmount());
+			assertEquals(1_000, order.attempts().size());
+		}
+	}
+
+	@Test
+	void boundsRepeatedRejectsAndIntermittentFillsOnRefreshingBooks() throws Exception {
+		for (int interval : List.of(37, 3)) {
+			var snapshots = IntStream.range(0, 2_000).mapToObj(this::refreshedBook).iterator();
+			var router = new OrderRouter(new BestPrice(), (level, side, size) -> {
+				int attempt = Integer.parseInt(level.quoteId().split("-")[1]) + 1;
+				return new OrderRouter.Decision(80, attempt % interval == 0);
+			});
+			var order = router.route("FXA-ORD-000001", snapshots::next, Side.BUY, BigDecimal.valueOf(1_000_000_000), null);
+			assertTrue(order.routingLimitReached());
+			assertEquals(interval == 37 ? 36 : 2_000, order.attempts().size());
+			assertEquals(interval == 37 ? Order.Status.REJECTED : Order.Status.PARTIALLY_FILLED, order.status());
+		}
+	}
+
+	private AggregatedBook refreshedBook(int index) {
+		var now = CLOCK.instant().plusMillis(80L * index);
+		var quote = new Quote("cedar-" + index, BigDecimal.valueOf(1_000_000),
+				new BigDecimal("151.231"), new BigDecimal("151.240"));
+		var ladder = new Ladder("cedar", PAIR, now, List.of(quote));
+		return BookBuilder.build(PAIR, now, List.of(new BookSource("cedar", Duration.ofSeconds(1),
+				LiquidityKind.SWEEPABLE, ladder)));
 	}
 
 	@Test
@@ -83,6 +122,7 @@ class OrderRouterTest {
 		assertEquals(BigDecimal.valueOf(4), order.filledAmount());
 		var partial = route(Side.BUY, 6, full, small);
 		assertEquals(Order.Status.PARTIALLY_FILLED, partial.status());
+		assertFalse(partial.routingLimitReached());
 		assertEquals(BigDecimal.TWO, partial.filledAmount());
 		assertEquals(new BigDecimal("151.240"), partial.vwap());
 	}

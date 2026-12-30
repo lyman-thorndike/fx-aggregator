@@ -122,6 +122,14 @@ flowchart LR
    publishes a signed image and deploys it to Cloud Run, through Keycard, with no
    long-lived Google key anywhere.
 
+## Market order limits
+
+`POST /api/orders` refreshes the book between attempts. A route stops after 36 consecutive
+rejections or 2,000 total attempts. That allows 1,000 fills of one million units for a
+billion-unit order, with room for retries. If a limit stops an unfinished order, the
+response and history show `routingLimitReached: true`. Fills still count toward the
+filled amount and VWAP. A partial fill from running out of quotes reports `false`.
+
 ## Run it locally
 
 No JDK is installed system-wide. The JDK comes from the Nix dev shell in `flake.nix`, which

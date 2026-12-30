@@ -14,6 +14,8 @@ import com.lymanthorndike.fxaggregator.routing.Order.Attempt;
 import com.lymanthorndike.fxaggregator.routing.Order.Status;
 
 record OrderRouter(RoutingStrategy strategy, Execution execution) {
+	private static final int MAX_ATTEMPTS = 2_000;
+	private static final int MAX_CONSECUTIVE_REJECTS = 36;
 
 	private record QuoteKey(String provider, String quote) {}
 
@@ -32,8 +34,13 @@ record OrderRouter(RoutingStrategy strategy, Execution execution) {
 		BigDecimal total = BigDecimal.ZERO;
 		BigDecimal retry = BigDecimal.ZERO;
 		BigDecimal original = null;
-		int attemptLimit = 2 * (side == Side.BUY ? book.asks() : book.bids()).size();
-		while (left.signum() > 0 && attempts.size() < attemptLimit) {
+		int consecutiveRejects = 0;
+		boolean limitReached = false;
+		while (left.signum() > 0) {
+			if (attempts.size() >= MAX_ATTEMPTS || consecutiveRejects >= MAX_CONSECUTIVE_REJECTS) {
+				limitReached = true;
+				break;
+			}
 			if (!attempts.isEmpty()) {
 				current = snapshots.get();
 			}
@@ -64,6 +71,7 @@ record OrderRouter(RoutingStrategy strategy, Execution execution) {
 			var take = retry.min(level.amount());
 			var decision = execution.request(level, side, take);
 			boolean filled = decision.accepted();
+			consecutiveRejects = filled ? 0 : consecutiveRejects + 1;
 			attempts.add(new Attempt(level.providerId(), level.quoteId(), take, level.price(), decision.holdMillis(),
 					filled, filled ? level.price() : null, original, filled ? side.cost(original, level.price()) : null));
 			remaining.put(new QuoteKey(level.providerId(), level.quoteId()),
@@ -78,6 +86,6 @@ record OrderRouter(RoutingStrategy strategy, Execution execution) {
 		var status = filled.signum() == 0 ? Status.REJECTED : left.signum() == 0 ? Status.FILLED : Status.PARTIALLY_FILLED;
 		var vwap = filled.signum() == 0 ? null : total.divide(filled, book.pair().scale(), RoundingMode.HALF_EVEN);
 		return new Order(id, book.asOf(), book.pair().symbol(), side, amount, client, status, filled, vwap,
-				List.copyOf(attempts));
+				List.copyOf(attempts), limitReached);
 	}
 }

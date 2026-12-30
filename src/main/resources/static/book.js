@@ -95,6 +95,7 @@ function showOrder(result, order) {
   const filled = filledAmount.toLocaleString('en-US');
   const summary = `${id} · ${order.side.toLowerCase()} ${pair} · ${status.toLowerCase().replaceAll('_', ' ')} · ${filled} ${pair.slice(0, 3)} · ${average}`;
   result.replaceChildren(element('strong', summary));
+  if (order.routingLimitReached) result.append(element('p', 'Routing stopped at the order’s attempt limit.'));
   if (!attempts.length) return;
   const table = document.createElement('table');
   const heading = table.createTHead().insertRow();
