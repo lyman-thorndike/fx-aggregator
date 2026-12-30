@@ -85,7 +85,11 @@
         "verifiers": {
           "load-assets-in-order": {
             "level": "error"
-  "dependencies": {},
+          }
+        }
+      }
+    }
+  },
   "loops": {
     "learn-from-past-work": {
       "displayName": "Learn from past work",
