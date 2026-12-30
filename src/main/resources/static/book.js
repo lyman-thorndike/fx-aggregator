@@ -5,6 +5,7 @@ const clock = document.querySelector('time');
 const dialog = document.querySelector('dialog');
 const depth = document.querySelector('#depth');
 const tiles = new Map();
+const histories = new Map();
 const providers = new Map();
 let session;
 let idleTimer;
@@ -185,6 +186,55 @@ function showProviders(books) {
   }
 }
 
+function drawHistory(tile, samples) {
+  const values = samples.map(sample => sample.spreadPips).filter(value => value != null);
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  tile.querySelector('.range').textContent = values.length ?
+    `Min ${min.toFixed(1)} · Max ${max.toFixed(1)}` : 'No spread';
+  let path = '';
+  let gap = true;
+  samples.forEach(({ spreadPips }, index) => {
+    if (spreadPips == null) {
+      gap = true;
+      return;
+    }
+    const x = 300 * index / Math.max(1, samples.length - 1);
+    const y = max === min ? 24 : 45 - 42 * (spreadPips - min) / (max - min);
+    path += `${gap ? 'M' : 'L'}${x.toFixed(2)} ${y.toFixed(2)}`;
+    if (gap) path += 'h0';
+    gap = false;
+  });
+  tile.querySelector('.history path').setAttribute('d', path);
+}
+
+async function refreshHistory({ pair, spreadSample }, signal) {
+  const tile = tiles.get(pair);
+  let samples = histories.get(pair);
+  if (samples === null) return;
+  const last = samples?.at(-1);
+  if (last && last.timestamp === spreadSample.timestamp) return;
+  if (last && Date.parse(spreadSample.timestamp) - Date.parse(last.timestamp) === 1000) {
+    samples.push(spreadSample);
+    if (samples.length > 600) samples.shift();
+  } else {
+    histories.set(pair, null);
+    try {
+      samples = await get(`/api/book/${pair.replace('/', '')}/spread-history`);
+      if (signal.aborted) return;
+    } catch {
+      if (!signal.aborted) {
+        histories.delete(pair);
+        tile.querySelector('.range').textContent = 'History unavailable';
+        tile.querySelector('.history path').removeAttribute('d');
+      }
+      return;
+    }
+    histories.set(pair, samples);
+  }
+  drawHistory(tile, samples);
+}
+
 function connect(pairs) {
   const source = new EventSource(`/api/stream/book?pairs=${pairs}`);
   stream = source;
@@ -223,6 +273,7 @@ async function snapshot(signal) {
       connect(books.map(book => book.pair.replace('/', '')).join(','));
     }
     showProviders(books);
+    for (const book of books) refreshHistory(book, signal);
   } catch {
     if (signal.aborted) return;
     if (!stream) feed.textContent = 'Prices unavailable. Retrying.';
@@ -237,6 +288,7 @@ function pause() {
   stream?.close();
   stream = null;
   session?.abort();
+  histories.clear();
   session = null;
   if (dialog.open) dialog.close();
   feed.textContent = 'Paused';

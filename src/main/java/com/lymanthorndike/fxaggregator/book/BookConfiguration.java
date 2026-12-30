@@ -30,6 +30,11 @@ class BookConfiguration {
 		return new Books(registry, clock);
 	}
 
+	@Bean
+	SpreadHistory spreadHistory(Books books) {
+		return new SpreadHistory(books.clock(), (pair, at) -> books.snapshot(pair, at).topOfBook());
+	}
+
 	@Bean(destroyMethod = "shutdownNow")
 	ScheduledThreadPoolExecutor bookScheduler() {
 		var scheduler = new ScheduledThreadPoolExecutor(2, Thread.ofPlatform().name("book-stream-", 0).factory());

@@ -21,27 +21,39 @@ import com.lymanthorndike.fxaggregator.provider.LiquidityKind;
 @RequestMapping("/api/book")
 @RegisterReflectionForBinding({
 		BookController.BookView.class,
+		SpreadHistory.Sample.class,
 		BookController.PairTopView.class,
 		BookController.TopView.class,
 		BookController.LevelView.class })
 class BookController {
 
 	private final Books books;
+	private final SpreadHistory history;
 
-	BookController(Books books) {
+	BookController(Books books, SpreadHistory history) {
 		this.books = books;
+		this.history = history;
 	}
 
 	@GetMapping
 	List<PairTopView> topOfBook() {
-		return Arrays.stream(CurrencyPair.values()).map(books::snapshot).map(PairTopView::of).toList();
+		return Arrays.stream(CurrencyPair.values())
+			.map(pair -> PairTopView.of(books.snapshot(pair), history.latest(pair))).toList();
+	}
+
+	@GetMapping("/{pair}/spread-history")
+	List<SpreadHistory.Sample> spreadHistory(@PathVariable String pair) {
+		return history.samples(currencyPair(pair));
 	}
 
 	@GetMapping("/{pair}")
 	BookView book(@PathVariable String pair) {
-		CurrencyPair currencyPair = CurrencyPair.fromCode(pair)
+		return BookView.of(books.snapshot(currencyPair(pair)));
+	}
+
+	private static CurrencyPair currencyPair(String pair) {
+		return CurrencyPair.fromCode(pair)
 			.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "No currency pair " + pair));
-		return BookView.of(books.snapshot(currencyPair));
 	}
 
 	record BookView(String pair, Instant asOf, BookState state, List<String> causedBy, TopView topOfBook,
@@ -56,13 +68,13 @@ class BookController {
 	}
 
 	record PairTopView(String pair, Instant asOf, BookState state, List<String> causedBy, LevelView bid,
-			LevelView ask, BigDecimal spreadPips, List<String> staleProviders) {
+			LevelView ask, BigDecimal spreadPips, List<String> staleProviders, SpreadHistory.Sample spreadSample) {
 
-		static PairTopView of(AggregatedBook book) {
+		static PairTopView of(AggregatedBook book, SpreadHistory.Sample sample) {
 			TopOfBook top = book.topOfBook();
 			return new PairTopView(book.pair().symbol(), book.asOf(), book.state(), book.causedBy(),
 					top.bid().map(LevelView::of).orElse(null), top.ask().map(LevelView::of).orElse(null),
-					top.spreadPips().orElse(null), book.staleProviders());
+					top.spreadPips().orElse(null), book.staleProviders(), sample);
 		}
 
 	}
