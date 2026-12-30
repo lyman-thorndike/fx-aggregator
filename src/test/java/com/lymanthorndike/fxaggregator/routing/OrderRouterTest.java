@@ -51,27 +51,30 @@ class OrderRouterTest {
 	@Test
 	void sweepsRefreshedLiquidityBeyondInitialDepthOnBothSides() throws Exception {
 		var router = new OrderRouter(new BestPrice(), (level, side, size) -> new OrderRouter.Decision(80, true));
-		var amount = BigDecimal.valueOf(1_000_000_000);
+		var amount = BigDecimal.valueOf(50_000_000);
 		for (var side : Side.values()) {
-			var snapshots = IntStream.range(0, 1_000).mapToObj(this::refreshedBook).iterator();
+			var snapshots = IntStream.range(0, 50).mapToObj(this::refreshedBook).iterator();
 			var order = router.route("FXA-ORD-000001", snapshots::next, side, amount, null);
 			assertEquals(Order.Status.FILLED, order.status());
 			assertEquals(amount, order.filledAmount());
-			assertEquals(1_000, order.attempts().size());
+			assertEquals(50, order.attempts().size());
+			assertFalse(order.routingLimitReached());
 		}
 	}
 
 	@Test
 	void boundsRepeatedRejectsAndIntermittentFillsOnRefreshingBooks() throws Exception {
-		for (int interval : List.of(37, 3)) {
-			var snapshots = IntStream.range(0, 2_000).mapToObj(this::refreshedBook).iterator();
+		for (int interval : List.of(37, 3, 1)) {
+			var snapshots = IntStream.range(0, 50).mapToObj(this::refreshedBook).iterator();
 			var router = new OrderRouter(new BestPrice(), (level, side, size) -> {
 				int attempt = Integer.parseInt(level.quoteId().split("-")[1]) + 1;
 				return new OrderRouter.Decision(80, attempt % interval == 0);
 			});
 			var order = router.route("FXA-ORD-000001", snapshots::next, Side.BUY, BigDecimal.valueOf(1_000_000_000), null);
 			assertTrue(order.routingLimitReached());
-			assertEquals(interval == 37 ? 36 : 2_000, order.attempts().size());
+			assertEquals(interval == 37 ? 36 : 50, order.attempts().size());
+			assertEquals(BigDecimal.valueOf(order.attempts().size() / interval * 1_000_000L), order.filledAmount());
+			assertTrue(order.attempts().stream().mapToLong(Order.Attempt::holdMillis).sum() <= 4_000);
 			assertEquals(interval == 37 ? Order.Status.REJECTED : Order.Status.PARTIALLY_FILLED, order.status());
 		}
 	}

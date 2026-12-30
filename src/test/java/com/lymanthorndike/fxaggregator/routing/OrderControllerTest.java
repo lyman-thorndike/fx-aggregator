@@ -9,6 +9,9 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
 import org.junit.jupiter.api.Test;
 import com.jayway.jsonpath.JsonPath;
@@ -29,6 +32,42 @@ class OrderControllerTest {
 
 	private MockMvc service() {
 		return MockMvcBuilders.standaloneSetup(controller()).build();
+	}
+
+	@Test
+	void refusesExcessRoutesWithoutQueuingAndReleasesSlots() throws Exception {
+		var clock = Clock.fixed(Instant.parse("2026-03-10T13:00:00Z"), ZoneOffset.UTC);
+		var providers = new ProviderRegistry(MockProviders.create(clock));
+		var books = new Books(providers, clock);
+		var occupied = new CountDownLatch(8);
+		var release = new CountDownLatch(1);
+		var blocked = org.mockito.Mockito.mock(Books.class);
+		org.mockito.Mockito.when(blocked.snapshot(org.mockito.ArgumentMatchers.any())).thenAnswer(call -> {
+			occupied.countDown();
+			if (!release.await(10, TimeUnit.SECONDS)) {
+				throw new AssertionError("Route did not resume");
+			}
+			return books.snapshot(call.getArgument(0));
+		});
+		var controller = new OrderController(blocked, providers, clock);
+		var mvc = MockMvcBuilders.standaloneSetup(controller).build();
+		var ticket = new OrderController.Ticket("EUR/USD", "BUY", BigDecimal.ONE, null);
+		try (var pool = Executors.newVirtualThreadPerTaskExecutor()) {
+			try {
+				for (int index = 0; index < 8; index++) {
+					pool.submit(() -> controller.submit(ticket));
+				}
+				org.junit.jupiter.api.Assertions.assertTrue(occupied.await(5, TimeUnit.SECONDS));
+				mvc.perform(post("/api/orders").contentType(MediaType.APPLICATION_JSON).content("""
+					{"pair":"EUR/USD","side":"BUY","amount":1}
+					""")).andExpect(status().isServiceUnavailable());
+			} finally {
+				release.countDown();
+			}
+		}
+		org.junit.jupiter.api.Assertions.assertEquals(8, controller.history().size());
+		controller.submit(ticket);
+		org.junit.jupiter.api.Assertions.assertEquals(9, controller.history().size());
 	}
 
 	@Test

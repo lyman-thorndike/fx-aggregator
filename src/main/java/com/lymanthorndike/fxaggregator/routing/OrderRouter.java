@@ -14,7 +14,7 @@ import com.lymanthorndike.fxaggregator.routing.Order.Attempt;
 import com.lymanthorndike.fxaggregator.routing.Order.Status;
 
 record OrderRouter(RoutingStrategy strategy, Execution execution) {
-	private static final int MAX_ATTEMPTS = 2_000;
+	private static final int MAX_ATTEMPTS = 50;
 	private static final int MAX_CONSECUTIVE_REJECTS = 36;
 
 	private record QuoteKey(String provider, String quote) {}

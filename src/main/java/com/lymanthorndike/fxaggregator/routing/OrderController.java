@@ -6,6 +6,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
+import java.util.concurrent.Semaphore;
 
 import org.springframework.aot.hint.annotation.RegisterReflectionForBinding;
 import org.springframework.http.HttpStatus;
@@ -29,6 +30,7 @@ class OrderController {
 	private final Books books;
 	private final ProviderRegistry providers;
 	private final Clock clock;
+	private final Semaphore routeSlots = new Semaphore(8);
 	static final int HISTORY_LIMIT = 100;
 	private final LinkedHashMap<String, Order> orders = new LinkedHashMap<>();
 
@@ -51,6 +53,17 @@ class OrderController {
 				|| ticket.client() != null && ticket.client().length() > 100) {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
 		}
+		if (!routeSlots.tryAcquire()) {
+			throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE);
+		}
+		try {
+			return execute(ticket, pair);
+		} finally {
+			routeSlots.release();
+		}
+	}
+
+	private Order execute(Ticket ticket, CurrencyPair pair) throws InterruptedException {
 		String id = "FXA-ORD-" + UUID.randomUUID();
 		var router = new OrderRouter(new BestPrice(), (level, side, size) -> {
 			var provider = providers.byId(level.providerId()).orElseThrow();
