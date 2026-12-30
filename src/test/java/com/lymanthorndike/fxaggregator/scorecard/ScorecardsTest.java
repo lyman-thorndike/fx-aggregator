@@ -2,6 +2,7 @@ package com.lymanthorndike.fxaggregator.scorecard;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -10,6 +11,7 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import org.junit.jupiter.api.Test;
 
@@ -105,6 +107,25 @@ class ScorecardsTest {
 		var busy = scores.snapshot().getLast();
 		assertEquals(new BigDecimal("10.0"), busy.overall().topOfBookPercent());
 		assertEquals(busy, idle.snapshot().getLast());
+	}
+
+	@Test
+	void boundsReplayAfterADayWithoutDependingOnRequestHistory() {
+		var builds = new AtomicInteger();
+		var idle = new Scorecards(List.of("first", "second"), clock, (pair, at) -> {
+			assertTrue(builds.incrementAndGet() <= 128 * CurrencyPair.values().length);
+			return book(pair, at);
+		});
+		when(clock.instant()).thenReturn(FILL.plusSeconds(20));
+		scores.snapshot();
+		when(clock.instant()).thenReturn(FILL.plus(Duration.ofDays(1)));
+		var rejected = order("EUR/USD", Side.BUY, 10, null);
+		idle.record(rejected);
+		scores.record(rejected);
+		var cards = idle.snapshot();
+		assertEquals(scores.snapshot(), cards);
+		assertEquals(1, cards.getFirst().overall().attempts());
+		assertEquals(new BigDecimal("0.9"), cards.getLast().overall().topOfBookPercent());
 	}
 
 	@Test

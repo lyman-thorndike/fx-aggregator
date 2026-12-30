@@ -174,9 +174,11 @@ These figures accumulate in memory since start, independent of order history.
 - Markouts compare the tradeable mid at each fill with the mid 1, 5 and 30 seconds
   later. A rise benefits a buy and a fall benefits a sell. Negative is adverse.
   Each mean includes only observations available at that horizon.
-- The service samples each pair at startup and every 100 ms thereafter. On order
-  completion or a scorecard read, it reconstructs any samples due since the last
-  update. Each provider matching either best tradeable price counts once per
+- The service estimates top-of-book share from up to 128 evenly spaced samples
+  per pair since startup. The interval starts at 100 ms and doubles whenever
+  the history would exceed that limit. Order completions and reads reconstruct
+  the same startup-based timeline regardless of request frequency.
+  Each provider matching either best tradeable price counts once per
   sample, including ties. Shares need not sum to 100%.
 - Attempt and fill counts start at zero. Percentages, averages and percentiles
   are `null` until they have observations.

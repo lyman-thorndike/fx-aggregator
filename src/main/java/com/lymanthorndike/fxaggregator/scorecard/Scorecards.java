@@ -3,6 +3,7 @@ package com.lymanthorndike.fxaggregator.scorecard;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.Clock;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Comparator;
 import java.util.EnumMap;
@@ -31,13 +32,16 @@ public final class Scorecards {
 	private final PriorityQueue<Mark> pending = new PriorityQueue<>(Comparator.comparing(Mark::due));
 	private final Clock clock;
 	private final BiFunction<CurrencyPair, Instant, AggregatedBook> books;
-	private Instant nextSample;
+	private static final int MAX_SAMPLES = 128;
+	private final Instant started;
+	private long spacingMillis = 100;
+	private int sampled;
 
 	public Scorecards(List<String> ids, Clock clock, BiFunction<CurrencyPair, Instant, AggregatedBook> books) {
 		ids.forEach(id -> providers.put(id, new ProviderStats()));
 		this.clock = clock;
 		this.books = books;
-		nextSample = clock.instant();
+		started = clock.instant();
 	}
 
 	public synchronized void record(Order order) {
@@ -82,9 +86,20 @@ public final class Scorecards {
 			mark.overall().add(pips);
 			mark.local().add(pips);
 		}
-		while (!nextSample.isAfter(now)) {
-			sampleLeaders(nextSample);
-			nextSample = nextSample.plusMillis(100);
+		long elapsed = Duration.between(started, now).toMillis();
+		if (elapsed / spacingMillis >= MAX_SAMPLES) {
+			do {
+				spacingMillis *= 2;
+			} while (elapsed / spacingMillis >= MAX_SAMPLES);
+			sampled = 0;
+			for (var provider : providers.values()) {
+				provider.overall.resetShare();
+				provider.pairs.values().forEach(Stats::resetShare);
+			}
+		}
+		while (sampled * spacingMillis <= elapsed) {
+			sampleLeaders(started.plusMillis(sampled * spacingMillis));
+			sampled++;
 		}
 	}
 
@@ -129,6 +144,11 @@ public final class Scorecards {
 		long samples;
 		long atTop;
 		long rejects;
+
+		void resetShare() {
+			samples = 0;
+			atTop = 0;
+		}
 
 		void sample(boolean leader) {
 			samples++;
