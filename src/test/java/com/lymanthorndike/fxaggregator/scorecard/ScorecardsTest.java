@@ -26,7 +26,12 @@ import com.lymanthorndike.fxaggregator.routing.Side;
 class ScorecardsTest {
 	private static final Instant FILL = Instant.parse("2026-03-10T13:00:01Z");
 	private final Clock clock = mock(Clock.class);
-	private final Scorecards scores = new Scorecards(List.of("first", "second"), clock, this::book);
+	private final Scorecards scores;
+
+	ScorecardsTest() {
+		when(clock.instant()).thenReturn(FILL);
+		scores = new Scorecards(List.of("first", "second"), clock, this::book);
+	}
 
 	private AggregatedBook book(CurrencyPair pair, Instant at) {
 		var tick = BigDecimal.ONE.movePointLeft(pair.scale());
@@ -90,14 +95,28 @@ class ScorecardsTest {
 	}
 
 	@Test
+	void samplesTheSameHistoryAcrossIdleGapsAndIrregularRequests() {
+		var idle = new Scorecards(List.of("first", "second"), clock, this::book);
+		when(clock.instant()).thenReturn(FILL.plusMillis(155));
+		scores.snapshot();
+		when(clock.instant()).thenReturn(FILL.plusMillis(399));
+		scores.record(order("EUR/USD", Side.BUY, 10, null));
+		when(clock.instant()).thenReturn(FILL.plusMillis(910));
+		var busy = scores.snapshot().getLast();
+		assertEquals(new BigDecimal("10.0"), busy.overall().topOfBookPercent());
+		assertEquals(busy, idle.snapshot().getLast());
+	}
+
+	@Test
 	void countsTiedLeadersJustOnceAndShowsNoOrderMetricsForAnIdleProvider() {
 		when(clock.instant()).thenReturn(FILL);
 		scores.snapshot();
 		scores.snapshot();
-		when(clock.instant()).thenReturn(FILL.plusSeconds(1));
+		when(clock.instant()).thenReturn(FILL.plusMillis(100));
 		var idle = scores.snapshot().getLast().overall();
 		assertEquals(new BigDecimal("50.0"), idle.topOfBookPercent());
 		assertEquals(0, idle.attempts());
+		assertEquals(0, idle.fills());
 		assertNull(idle.fillPercent());
 		assertNull(idle.rejectPercent());
 		assertNull(idle.averageHoldMillis());

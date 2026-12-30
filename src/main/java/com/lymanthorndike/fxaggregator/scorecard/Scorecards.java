@@ -31,12 +31,13 @@ public final class Scorecards {
 	private final PriorityQueue<Mark> pending = new PriorityQueue<>(Comparator.comparing(Mark::due));
 	private final Clock clock;
 	private final BiFunction<CurrencyPair, Instant, AggregatedBook> books;
-	private Instant nextSample = Instant.MIN;
+	private Instant nextSample;
 
 	public Scorecards(List<String> ids, Clock clock, BiFunction<CurrencyPair, Instant, AggregatedBook> books) {
 		ids.forEach(id -> providers.put(id, new ProviderStats()));
 		this.clock = clock;
 		this.books = books;
+		nextSample = clock.instant();
 	}
 
 	public synchronized void record(Order order) {
@@ -81,10 +82,15 @@ public final class Scorecards {
 			mark.overall().add(pips);
 			mark.local().add(pips);
 		}
-		if (now.isBefore(nextSample)) return;
-		nextSample = now.plusMillis(100);
+		while (!nextSample.isAfter(now)) {
+			sampleLeaders(nextSample);
+			nextSample = nextSample.plusMillis(100);
+		}
+	}
+
+	private void sampleLeaders(Instant at) {
 		for (var pair : CurrencyPair.values()) {
-			var book = books.apply(pair, now);
+			var book = books.apply(pair, at);
 			var top = book.topOfBook();
 			if (top.bid().isEmpty() && top.ask().isEmpty()) continue;
 			var leaders = new HashSet<String>();
