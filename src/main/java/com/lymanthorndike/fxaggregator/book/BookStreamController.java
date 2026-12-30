@@ -7,12 +7,14 @@ import java.time.Instant;
 import java.util.EnumMap;
 import java.util.LinkedHashSet;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.ScheduledFuture;
 import java.util.concurrent.TimeUnit;
 
 import org.springframework.aot.hint.annotation.RegisterReflectionForBinding;
-import org.springframework.beans.factory.annotation.Value;
+import org.springframework.context.event.ContextClosedEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -30,15 +32,19 @@ class BookStreamController {
 	private final Books books;
 	private final ScheduledExecutorService scheduler;
 	private final Duration lifetime;
+	private final Set<Subscription> active = ConcurrentHashMap.newKeySet();
+	private volatile boolean closing;
 
-	BookStreamController(Books books, ScheduledExecutorService scheduler,
-			@Value("${book.stream.lifetime:15m}") Duration lifetime) {
-		if (lifetime.compareTo(Duration.ofMillis(1)) < 0 || lifetime.compareTo(Duration.ofMinutes(15)) > 0) {
-			throw new IllegalArgumentException("book.stream.lifetime must be between 1ms and 15m");
-		}
+	BookStreamController(Books books, ScheduledExecutorService scheduler, BookConfiguration.StreamProperties properties) {
 		this.books = books;
 		this.scheduler = scheduler;
-		this.lifetime = lifetime;
+		this.lifetime = properties.lifetime();
+	}
+
+	@EventListener(ContextClosedEvent.class)
+	void shutdown() {
+		closing = true;
+		active.forEach(Subscription::drain);
 	}
 
 	@GetMapping(value = "/api/stream/book", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
@@ -51,15 +57,21 @@ class BookStreamController {
 		return new Subscription(requested).start();
 	}
 
+	SseEmitter newEmitter() {
+		return new SseEmitter(lifetime.toMillis());
+	}
+
 	private final class Subscription implements Runnable {
 
 		private final Set<CurrencyPair> requested;
 		private final EnumMap<CurrencyPair, Top> previous = new EnumMap<>(CurrencyPair.class);
-		private final SseEmitter emitter = new SseEmitter(lifetime.toMillis() + 1000);
+		private final SseEmitter emitter = newEmitter();
 		private final Instant opened = books.clock().instant();
-		private final Instant deadline = opened.plus(lifetime);
+		private final Instant reconnectAt = opened.plus(lifetime).minusMillis(Math.min(200, lifetime.toMillis() / 10));
 		private Instant heartbeat = opened.plusSeconds(15);
 		private ScheduledFuture<?> pending;
+		private ScheduledFuture<?> expiry;
+		private Thread writer;
 		private boolean closed;
 
 		Subscription(Set<CurrencyPair> requested) {
@@ -70,12 +82,51 @@ class BookStreamController {
 			emitter.onCompletion(this::stop);
 			emitter.onTimeout(this::stop);
 			emitter.onError(error -> stop());
+			synchronized (this) {
+				active.add(this);
+				expiry = scheduler.schedule(this::expire, lifetime.toMillis(), TimeUnit.MILLISECONDS);
+				writer = Thread.currentThread();
+			}
 			run();
 			return emitter;
 		}
 
+		private synchronized void dispatch() {
+			if (!closed && writer == null) {
+				writer = Thread.ofVirtual().unstarted(this);
+				writer.start();
+			}
+		}
+
+		private synchronized void drain() {
+			if (closed) {
+				return;
+			}
+			if (pending != null) {
+				pending.cancel(false);
+			}
+			if (expiry.getDelay(TimeUnit.SECONDS) >= 1) {
+				expiry.cancel(false);
+				expiry = scheduler.schedule(this::expire, 1, TimeUnit.SECONDS);
+			}
+			dispatch();
+		}
+
+		private void expire() {
+			stop();
+			Thread.startVirtualThread(emitter::complete);
+		}
+
 		private synchronized void stop() {
+			if (closed) {
+				return;
+			}
 			closed = true;
+			active.remove(this);
+			expiry.cancel(false);
+			if (writer != null && writer != Thread.currentThread()) {
+				writer.interrupt();
+			}
 			if (pending != null) {
 				pending.cancel(false);
 			}
@@ -85,8 +136,9 @@ class BookStreamController {
 		public void run() {
 			try {
 				Instant now = books.clock().instant();
-				if (!now.isBefore(deadline)) {
+				if (closing || !now.isBefore(reconnectAt)) {
 					emitter.send(SseEmitter.event().name("reconnect").data("{}"));
+					stop();
 					emitter.complete();
 					return;
 				}
@@ -114,9 +166,10 @@ class BookStreamController {
 		}
 
 		private synchronized void scheduleNext() {
+			writer = null;
 			if (!closed) {
-				long remaining = Duration.between(books.clock().instant(), deadline).toNanos();
-				pending = scheduler.schedule(this, Math.min(TimeUnit.MILLISECONDS.toNanos(200), remaining),
+				long remaining = closing ? 0 : Duration.between(books.clock().instant(), reconnectAt).toNanos();
+				pending = scheduler.schedule(this::dispatch, Math.min(TimeUnit.MILLISECONDS.toNanos(200), remaining),
 						TimeUnit.NANOSECONDS);
 			}
 		}
