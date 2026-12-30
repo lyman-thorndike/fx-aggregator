@@ -1,0 +1,25 @@
+package com.lymanthorndike.fxaggregator.book;
+
+import java.time.Clock;
+import java.util.ArrayList;
+import java.util.List;
+
+import com.lymanthorndike.fxaggregator.pair.CurrencyPair;
+import com.lymanthorndike.fxaggregator.provider.LiquidityProvider;
+import com.lymanthorndike.fxaggregator.provider.ProviderRegistry;
+
+record Books(ProviderRegistry registry, Clock clock) {
+
+	AggregatedBook snapshot(CurrencyPair pair) {
+		List<BookSource> sources = new ArrayList<>();
+		for (LiquidityProvider provider : registry.all()) {
+			if (provider.pairs().contains(pair)) {
+				provider.ladder(pair)
+					.ifPresent(ladder -> sources.add(new BookSource(provider.id(), provider.config().stalenessLimit(),
+							provider.config().liquidity(), ladder)));
+			}
+		}
+		return BookBuilder.build(pair, clock.instant(), sources);
+	}
+
+}
