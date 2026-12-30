@@ -4,7 +4,7 @@ FX liquidity aggregation for the Lyman, Thorndike & Co. desks: price streams fro
 liquidity providers, combined into one book per currency pair, with best-price routing and
 a scorecard for each provider.
 
-**Try it: [fx-aggregator-311544378686.us-west1.run.app/api/providers](https://fx-aggregator-311544378686.us-west1.run.app/api/providers)**
+**Try it: [fxagg.lymanthorndike.co/api/providers](https://fxagg.lymanthorndike.co/api/providers)**
 
 The service scales to zero, so the first request after a quiet spell takes a moment to wake it.
 
@@ -144,7 +144,7 @@ and otherwise every flag takes its default.
 | `src/main/java/.../mock/` | The mock providers and the market model that prices them |
 | `src/main/java/.../pair/` | Currency pairs and their quoting conventions |
 | `src/main/resources/` | Configuration |
-| `infra/` | The Cloud Run service, in Terraform (see [`infra/README.md`](infra/README.md)) |
+| `infra/` | The Cloud Run service and its `fxagg.lymanthorndike.co` hostname, in Terraform (see [`infra/README.md`](infra/README.md)) |
 | `Containerfile` | The native image, built on GraalVM and run on distroless |
 | `.agents/skills/` | Agent skills, including links to the vendored Tessl plugins |
 | `.tessl/plugins/` | Vendored Tessl plugins and their verifiers |
