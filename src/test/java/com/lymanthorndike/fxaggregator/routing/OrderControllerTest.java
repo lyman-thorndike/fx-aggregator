@@ -22,12 +22,19 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import com.lymanthorndike.fxaggregator.book.Books;
 import com.lymanthorndike.fxaggregator.mock.MockProviders;
 import com.lymanthorndike.fxaggregator.provider.ProviderRegistry;
+import com.lymanthorndike.fxaggregator.provider.LiquidityProvider;
+import com.lymanthorndike.fxaggregator.scorecard.Scorecards;
 
 class OrderControllerTest {
 	private OrderController controller() {
 		var clock = Clock.fixed(Instant.parse("2026-03-10T13:00:00Z"), ZoneOffset.UTC);
 		var providers = new ProviderRegistry(MockProviders.create(clock));
-		return new OrderController(new Books(providers, clock), providers, clock);
+		var books = new Books(providers, clock);
+		return new OrderController(books, providers, clock, scorecards(books));
+	}
+
+	private Scorecards scorecards(Books books) {
+		return new Scorecards(books.registry().all().stream().map(LiquidityProvider::id).toList(), books.clock(), books::snapshot);
 	}
 
 	private MockMvc service() {
@@ -49,7 +56,7 @@ class OrderControllerTest {
 			}
 			return books.snapshot(call.getArgument(0));
 		});
-		var controller = new OrderController(blocked, providers, clock);
+		var controller = new OrderController(blocked, providers, clock, scorecards(books));
 		var mvc = MockMvcBuilders.standaloneSetup(controller).build();
 		var ticket = new OrderController.Ticket("EUR/USD", "BUY", BigDecimal.ONE, null);
 		try (var pool = Executors.newVirtualThreadPerTaskExecutor()) {
@@ -122,6 +129,12 @@ class OrderControllerTest {
 				{"pair":"EUR/USD","side":"BUY","amount":1.001}
 				""", """
 				{"pair":"EUR/USD","side":"BID","amount":10}
+				""", """
+				{"pair":"EUR/USD","side":"BUY","amount":1,"timeInForce":"FOK"}
+				""", """
+				{"pair":"EUR/USD","side":"BUY","amount":1,"timeInForce":"IOC"}
+				""", """
+				{"pair":"EUR/USD","side":"BUY","amount":1,"timeInForce":"UNKNOWN"}
 				""" }) {
 			mvc.perform(post("/api/orders").contentType(MediaType.APPLICATION_JSON).content(request))
 				.andExpect(status().isBadRequest());

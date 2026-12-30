@@ -122,7 +122,32 @@ flowchart LR
    publishes a signed image and deploys it to Cloud Run, through Keycard, with no
    long-lived Google key anywhere.
 
-## Market order limits
+## Limit orders
+
+For a market order, omit both `limitPrice` and `timeInForce`. `POST /api/orders`
+returns HTTP 400 if you supply `timeInForce` without a limit price. With a limit,
+`timeInForce` is `IOC` (the default) or `FOK`. For example:
+
+```json
+{"pair":"EUR/USD","side":"BUY","amount":5000000,"limitPrice":1.08530,"timeInForce":"FOK"}
+```
+
+Buys take asks at or below the limit. Sells take bids at or above it. The
+router checks each refreshed book, including after a rejection. A buy more
+than 100 pips below the best ask or a sell more than 100 pips above the best
+bid returns HTTP 400. Prices must be positive and fit the pair's precision.
+
+IOC keeps fills and cancels the remainder. FOK sends no request if the initial
+eligible depth cannot cover the order. It checks depth again before each retry.
+Provider decisions in this service are provisional for FOK: if the route cannot
+finish, no fills are committed. An accepted request then has a null `fillPrice`
+and `slippage`. A real provider would need to support conditional execution.
+
+Limit orders report `cancelledAmount` and `unfilledReason` (insufficient liquidity,
+last-look rejection or routing limit). Fully cancelled orders have status
+`CANCELLED`; partially filled IOC orders have status `PARTIALLY_FILLED`.
+
+## Routing limits
 
 `POST /api/orders` accepts up to eight concurrent routes per instance. Additional
 submissions return HTTP 503 without entering the book or waiting for a slot.
@@ -131,6 +156,32 @@ or 50 total attempts. At the longest configured hold of 80 ms, that allows at mo
 four seconds of provider holds. If a limit stops an unfinished order, the
 response and history show `routingLimitReached: true`. Fills still count toward the
 filled amount and VWAP. A partial fill from running out of quotes reports `false`.
+
+## Provider scorecards
+
+`POST /api/orders/batch` with JSON `{"count":500}` submits 1 to 500 market orders
+across pairs, sizes and sides. It reserves up to seven of the eight route slots
+or returns 503. Keep the request open: orders count as they finish, and the
+response is 201 with the submitted count when the batch ends.
+
+`GET /api/scorecards` lists every provider. `GET /api/scorecards/meridian` returns
+one card with `overall` and `pairs` (keyed by symbol, for example `USD/JPY`).
+These figures accumulate in memory since start, independent of order history.
+
+- Each provider attempt counts once, including retries. Hold times include
+  rejects. P95 is the nearest rank. Slippage averages the cost of fills against
+  the original shown price for that slice, in pips. Positive means more costly.
+- Markouts compare the tradeable mid at each fill with the mid 1, 5 and 30 seconds
+  later. A rise benefits a buy and a fall benefits a sell. Negative is adverse.
+  Each mean includes only observations available at that horizon.
+- The service estimates top-of-book share from up to 128 evenly spaced samples
+  per pair since startup. The interval starts at 100 ms and doubles whenever
+  the history would exceed that limit. Order completions and reads reconstruct
+  the same startup-based timeline regardless of request frequency.
+  Each provider matching either best tradeable price counts once per
+  sample, including ties. Shares need not sum to 100%.
+- Attempt and fill counts start at zero. Percentages, averages and percentiles
+  are `null` until they have observations.
 
 ## Run it locally
 

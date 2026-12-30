@@ -2,7 +2,7 @@
   "mcpServers": {
     "LaunchDarkly": {
       "type": "http",
-      "url": "https://mcp.launchdarkly.com/mcp"
+      "url": "https://launchdarkly-mcp-jqp41bege1awcemf8tlvo5o97c.mcp.gateway.context.cloud/mcp/launchdarkly"
     }
   }
 }

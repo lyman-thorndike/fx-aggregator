@@ -32,7 +32,7 @@ class OrderRouterTest {
 	private Order route(Side side, int size, BookSource... sources) throws InterruptedException {
 		var book = BookBuilder.build(PAIR, CLOCK.instant(), List.of(sources));
 		var router = new OrderRouter(new BestPrice(), (level, direction, amount) ->
-				new OrderRouter.Decision(80, !level.providerId().equals("meridian")));
+				new OrderRouter.Decision(80, !level.providerId().equals("meridian"), CLOCK.instant()));
 		return router.route("FXA-ORD-000001", () -> book, side, BigDecimal.valueOf(size), null);
 	}
 
@@ -50,7 +50,7 @@ class OrderRouterTest {
 
 	@Test
 	void sweepsRefreshedLiquidityBeyondInitialDepthOnBothSides() throws Exception {
-		var router = new OrderRouter(new BestPrice(), (level, side, size) -> new OrderRouter.Decision(80, true));
+		var router = new OrderRouter(new BestPrice(), (level, side, size) -> new OrderRouter.Decision(80, true, CLOCK.instant()));
 		var amount = BigDecimal.valueOf(50_000_000);
 		for (var side : Side.values()) {
 			var snapshots = IntStream.range(0, 50).mapToObj(this::refreshedBook).iterator();
@@ -68,7 +68,7 @@ class OrderRouterTest {
 			var snapshots = IntStream.range(0, 50).mapToObj(this::refreshedBook).iterator();
 			var router = new OrderRouter(new BestPrice(), (level, side, size) -> {
 				int attempt = Integer.parseInt(level.quoteId().split("-")[1]) + 1;
-				return new OrderRouter.Decision(80, attempt % interval == 0);
+				return new OrderRouter.Decision(80, attempt % interval == 0, CLOCK.instant());
 			});
 			var order = router.route("FXA-ORD-000001", snapshots::next, Side.BUY, BigDecimal.valueOf(1_000_000_000), null);
 			assertTrue(order.routingLimitReached());
@@ -95,7 +95,7 @@ class OrderRouterTest {
 		var fresh = source("rowan", 2, "151.231", "151.246", LiquidityKind.SWEEPABLE);
 		var books = List.of(BookBuilder.build(PAIR, CLOCK.instant(), List.of(first, old)),
 				BookBuilder.build(PAIR, CLOCK.instant().plusMillis(100), List.of(first, fresh))).iterator();
-		var router = new OrderRouter(new BestPrice(), (level, side, size) -> new OrderRouter.Decision(100, true));
+		var router = new OrderRouter(new BestPrice(), (level, side, size) -> new OrderRouter.Decision(100, true, CLOCK.instant()));
 		var order = router.route("FXA-ORD-000001", books::next, Side.BUY, BigDecimal.valueOf(3), null);
 		assertEquals("rowan-1", order.attempts().getLast().quoteId());
 		assertEquals(new BigDecimal("151.244"), order.vwap());

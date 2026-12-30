@@ -19,6 +19,23 @@
   <main>
     <div class="line"><h2>Top of book</h2> Select a pair to view its ladder or place an order.</div>
     <section id="grid" aria-label="Currency pairs"></section>
+    <section id="scorecards" aria-labelledby="score-title">
+      <div class="line">
+        <h2 id="score-title">Provider scorecards</h2>
+        <select id="score-pair" aria-label="Scorecard pair"><option value="">All pairs</option></select>
+      </div>
+      <p role="status">Loading scorecards.</p>
+      <div class="score-scroll">
+        <table aria-labelledby="score-title">
+          <thead><tr>
+            <th>Provider</th><th>Attempts</th><th>Fill</th><th>Reject</th><th>Avg hold</th><th>P95 hold</th>
+            <th>Slippage</th><th>1 s</th><th>5 s</th><th>30 s</th><th>At best</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <p>Since start. Slippage and markouts in pips. Negative markouts at 1, 5 and 30 seconds indicate a move against the desk. A blank means no observations.</p>
+    </section>
     <h2>Liquidity providers</h2>
     <ul id="providers"></ul>
   </main>
@@ -41,6 +58,11 @@
     <form id="ticket">
       <label>Side<select name="side"><option value="BUY">Buy</option><option value="SELL">Sell</option></select></label>
       <label><span id="amount-label"></span><input name="amount" type="number" min="0.01" step="0.01" value="1000000" required></label>
+      <label>Limit price (optional)<input name="limitPrice" type="number" placeholder="Market"></label>
+      <label>Time in force<select name="timeInForce" disabled>
+        <option value="IOC">Immediate or cancel (IOC)</option>
+        <option value="FOK">Fill or kill (FOK)</option>
+      </select></label>
       <label>Client (optional)<input name="client" maxlength="100" autocomplete="off"></label>
       <button type="submit">Place order</button>
     </form>

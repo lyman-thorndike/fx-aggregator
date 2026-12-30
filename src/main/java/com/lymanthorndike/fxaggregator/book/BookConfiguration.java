@@ -11,6 +11,8 @@ import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 import com.lymanthorndike.fxaggregator.provider.ProviderRegistry;
+import com.lymanthorndike.fxaggregator.provider.LiquidityProvider;
+import com.lymanthorndike.fxaggregator.scorecard.Scorecards;
 
 @Configuration(proxyBeanMethods = false)
 @EnableConfigurationProperties(BookConfiguration.StreamProperties.class)
@@ -33,6 +35,11 @@ class BookConfiguration {
 	@Bean
 	SpreadHistory spreadHistory(Books books) {
 		return new SpreadHistory(books.clock(), (pair, at) -> books.snapshot(pair, at).topOfBook());
+	}
+
+	@Bean
+	Scorecards scorecards(Books books, Clock clock) {
+		return new Scorecards(books.registry().all().stream().map(LiquidityProvider::id).toList(), clock, books::snapshot);
 	}
 
 	@Bean(destroyMethod = "shutdownNow")

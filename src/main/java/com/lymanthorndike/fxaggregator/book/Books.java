@@ -15,7 +15,7 @@ public record Books(ProviderRegistry registry, Clock clock) {
 		return snapshot(pair, clock.instant());
 	}
 
-	AggregatedBook snapshot(CurrencyPair pair, Instant asOf) {
+	public AggregatedBook snapshot(CurrencyPair pair, Instant asOf) {
 		List<BookSource> sources = new ArrayList<>();
 		for (LiquidityProvider provider : registry.all()) {
 			if (provider.pairs().contains(pair)) {

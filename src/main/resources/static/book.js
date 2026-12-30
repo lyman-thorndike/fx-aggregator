@@ -96,6 +96,17 @@ function showOrder(result, order) {
   const filled = filledAmount.toLocaleString('en-US');
   const summary = `${id} · ${order.side.toLowerCase()} ${pair} · ${status.toLowerCase().replaceAll('_', ' ')} · ${filled} ${pair.slice(0, 3)} · ${average}`;
   result.replaceChildren(element('strong', summary));
+  if (order.limitPrice != null) {
+    result.append(element('p', `${order.timeInForce} · Limit ${price(pair, order.limitPrice)}`));
+    if (order.cancelledAmount > 0) {
+      const reasons = {
+        INSUFFICIENT_LIQUIDITY: 'Insufficient liquidity at the limit or better.',
+        LAST_LOOK_REJECT: 'A provider rejected the request.'
+      };
+      const cancelled = order.cancelledAmount.toLocaleString('en-US');
+      result.append(element('p', `Cancelled ${cancelled} ${pair.slice(0, 3)}. ${reasons[order.unfilledReason] ?? ''}`));
+    }
+  }
   if (order.routingLimitReached) result.append(element('p', 'Routing stopped at the order’s attempt limit.'));
   if (!attempts.length) return;
   const table = document.createElement('table');
@@ -110,9 +121,9 @@ function showOrder(result, order) {
     row.insertCell().textContent = price(pair, attempt.shownPrice);
     row.insertCell().textContent = providers.get(attempt.provider)?.name ?? attempt.provider;
     row.insertCell().textContent = `${attempt.holdMillis} ms`;
-    row.insertCell().textContent = attempt.accepted ? 'Filled' : 'Rejected';
-    row.insertCell().textContent = attempt.accepted ? price(pair, attempt.fillPrice) : '';
-    row.insertCell().textContent = attempt.accepted ? price(pair, attempt.slippage) : '';
+    row.insertCell().textContent = !attempt.accepted ? 'Rejected' : attempt.fillPrice == null ? 'Cancelled' : 'Filled';
+    row.insertCell().textContent = attempt.fillPrice == null ? '' : price(pair, attempt.fillPrice);
+    row.insertCell().textContent = attempt.slippage == null ? '' : price(pair, attempt.slippage);
   }
   result.append(table);
 }
@@ -122,9 +133,14 @@ function prepareTicket(pair) {
   const result = document.querySelector('#result');
   document.querySelector('#amount-label').textContent = `Amount (${pair.slice(0, 3)})`;
   ticket.reset();
+  const { limitPrice, timeInForce } = ticket.elements;
+  limitPrice.min = limitPrice.step = pair.endsWith('JPY') ? '0.001' : '0.00001';
+  timeInForce.disabled = true;
+  limitPrice.oninput = () => { timeInForce.disabled = !limitPrice.value; };
   ticket.onsubmit = async event => {
     event.preventDefault();
     const fields = Object.fromEntries(new FormData(ticket));
+    if (!fields.limitPrice) delete fields.limitPrice;
     const submit = ticket.querySelector('button');
     if (submit.disabled) return;
     submit.disabled = true;
@@ -262,6 +278,52 @@ function connect(pairs) {
   source.onerror = retry;
 }
 
+const scorePair = document.querySelector('#score-pair');
+const scoreStatus = document.querySelector('#scorecards [role=status]');
+const scoreRows = document.querySelector('#scorecards tbody');
+let cards = [];
+
+function showScores() {
+  scoreRows.replaceChildren();
+  for (const card of cards) {
+    const metrics = scorePair.value ? card.pairs[scorePair.value] : card.overall;
+    const row = scoreRows.insertRow();
+    row.insertCell().textContent = providers.get(card.provider)?.name ?? card.provider;
+    row.insertCell().textContent = metrics.attempts.toLocaleString('en-US');
+    function figure(value, unit = '') {
+      row.insertCell().textContent = value == null ? '' : value.toFixed(1) + unit;
+    }
+    figure(metrics.fillPercent, '%');
+    figure(metrics.rejectPercent, '%');
+    figure(metrics.averageHoldMillis, ' ms');
+    figure(metrics.p95HoldMillis, ' ms');
+    figure(metrics.slippagePips);
+    figure(metrics.markout1sPips);
+    figure(metrics.markout5sPips);
+    figure(metrics.markout30sPips);
+    figure(metrics.topOfBookPercent, '%');
+  }
+}
+
+scorePair.addEventListener('change', showScores);
+
+async function refreshScores(signal) {
+  if (signal.aborted) return;
+  try {
+    const latest = await get('/api/scorecards');
+    if (signal.aborted) return;
+    cards = latest;
+    if (scorePair.options.length === 1 && cards.length) {
+      for (const pair of Object.keys(cards[0].pairs)) scorePair.add(new Option(pair, pair));
+    }
+    scoreStatus.textContent = '';
+    showScores();
+  } catch {
+    if (!signal.aborted) scoreStatus.textContent = 'Scorecards unavailable. Retrying.';
+  }
+  if (!signal.aborted) setTimeout(() => refreshScores(signal), 1000);
+}
+
 async function snapshot(signal) {
   if (signal.aborted) return;
   try {
@@ -302,6 +364,7 @@ function activity() {
   session = new AbortController();
   feed.textContent = 'Connecting';
   snapshot(session.signal);
+  refreshScores(session.signal);
 }
 
 for (const event of ['pointerdown', 'pointermove', 'keydown', 'wheel']) {
