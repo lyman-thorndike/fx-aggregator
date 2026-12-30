@@ -122,6 +122,17 @@ flowchart LR
    publishes a signed image and deploys it to Cloud Run, through Keycard, with no
    long-lived Google key anywhere.
 
+## Order clients
+
+`GET /api/clients` lists the fictional clients configured in `application.properties`.
+`GET /api/clients/{id}` returns one client or 404. Select a client in the book header
+before placing an order. The browser remembers the ID across reloads.
+
+`POST /api/orders` now requires `clientId` instead of a free-text `client`, for example
+`{"pair":"EUR/USD","side":"BUY","amount":1000000,"clientId":"FXA-CLI-000001"}`.
+Missing or unknown IDs return 400 with a `detail` message. The order response and
+`GET /api/orders/{id}` include the selected `client` with its ID, name, type and tier.
+
 ## Market order limits
 
 `POST /api/orders` accepts up to eight concurrent routes per instance. Additional

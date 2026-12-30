@@ -14,6 +14,7 @@ header, .line {
   color: var(--ink-muted);
 }
 header {
+  flex-wrap: wrap;
   padding: var(--space-6) var(--space-10);
   background: var(--card);
   border-bottom: 1px solid var(--hairline);
@@ -91,14 +92,22 @@ form button { padding: var(--space-1) var(--space-4); }
   border-block: 1px solid var(--hairline);
 }
 #ticket label { display: grid; gap: var(--space-1); color: var(--ink-muted); }
+#client {
+  font: 400 15px/23px var(--font-sans);
+  background: var(--vellum);
+}
 #ticket input, #ticket select {
   font: inherit;
-  color: var(--ink);
   background: var(--paper);
+}
+#ticket input, #ticket select, #client {
+  color: var(--ink);
   border: 1px solid var(--granite);
   padding: var(--space-2);
 }
 #ticket button { padding-block: var(--space-2); }
+#ticket-client { padding-block: var(--space-2); }
+#ticket button:disabled { cursor: not-allowed; opacity: .6; }
 #ticket input[type=number], #result td:nth-last-child(-n+2) { text-align: right; font-variant-numeric: tabular-nums; }
 #result { overflow-x: auto; }
 #result table { margin-top: var(--space-2); width: 100%; white-space: nowrap; }
@@ -119,7 +128,7 @@ td:first-child { font-weight: 600; }
 @media (max-width: 680px) {
   header, main { padding: var(--space-6); }
   #grid { grid-template-columns: 1fr; }
-  header, main > .line { flex-wrap: wrap; }
+  main > .line { flex-wrap: wrap; }
   time { display: none; }
   dialog { padding: var(--space-2); }
   table { font-size: 12px; }
