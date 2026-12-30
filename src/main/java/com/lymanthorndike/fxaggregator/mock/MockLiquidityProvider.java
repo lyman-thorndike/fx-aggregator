@@ -21,8 +21,9 @@ import com.lymanthorndike.fxaggregator.provider.Quote;
  *
  * <p>A ladder is computed when asked for. The provider updates a pair at fixed intervals,
  * so the ladder at any instant is the one it computed at its latest update, which also
- * gives a stable quote ID until the next one. During a stale period the latest update
- * stays at the start of the period.
+ * gives a stable quote ID until the next one. Updates that fall in a stale period
+ * don't happen, so the ladder stays the one from before the period until the first
+ * update after it.
  */
 final class MockLiquidityProvider implements LiquidityProvider {
 
@@ -71,13 +72,17 @@ final class MockLiquidityProvider implements LiquidityProvider {
 		return Optional.of(ladderAt(pair, updatedAt));
 	}
 
-	/** When this provider last updated the pair, as of {@code now}. */
+	/**
+	 * When this provider last updated the pair, as of {@code now}: the latest update
+	 * instant at or before {@code now} that isn't inside a stale period. Stale periods can
+	 * overlap, so stepping back out of one can land in another.
+	 */
 	long lastUpdate(CurrencyPair pair, long now) {
 		long interval = updateInterval(pair);
 		long latest = Math.floorDiv(now, interval) * interval;
-		long staleSince = staleSince(pair, now);
-		if (staleSince != Long.MAX_VALUE) {
-			latest = Math.min(latest, Math.floorDiv(staleSince, interval) * interval);
+		long staleSince;
+		while ((staleSince = staleSince(pair, latest)) != Long.MAX_VALUE) {
+			latest = Math.floorDiv(staleSince - 1, interval) * interval;
 		}
 		return latest;
 	}

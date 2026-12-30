@@ -210,6 +210,23 @@ class MockProvidersTest {
 	}
 
 	@Test
+	void aStaleLadderStaysFrozenUntilAnUpdateAfterThePeriod() {
+		long start = START.toEpochMilli();
+		MockLiquidityProvider northgate = (MockLiquidityProvider) byId.get("northgate");
+		for (CurrencyPair pair : List.of(CurrencyPair.EUR_USD, CurrencyPair.EUR_GBP)) {
+			long previous = northgate.lastUpdate(pair, start);
+			for (long now = start + 10; now < start + 3_600_000; now += 10) {
+				long latest = northgate.lastUpdate(pair, now);
+				if (latest != previous) {
+					assertTrue(latest > now - 10, pair + " reported an update at " + latest + " first seen at "
+							+ now);
+				}
+				previous = latest;
+			}
+		}
+	}
+
+	@Test
 	void quoteIdsLookLikeProductionReferences() {
 		for (LiquidityProvider provider : providers) {
 			for (Quote quote : ladder(provider, CurrencyPair.USD_JPY).levels()) {
