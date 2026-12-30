@@ -6,9 +6,14 @@ const dialog = document.querySelector('dialog');
 const depth = document.querySelector('#depth');
 const tiles = new Map();
 const providers = new Map();
+let session;
+let idleTimer;
+let stream;
+let watchdog;
 
 async function get(path) {
-  const response = await fetch(path, { signal: AbortSignal.timeout(5000) });
+  const signal = AbortSignal.any([session.signal, AbortSignal.timeout(5000)]);
+  const response = await fetch(path, { signal });
   if (!response.ok) throw new Error(response.statusText);
   return response.json();
 }
@@ -85,6 +90,8 @@ function levels(pair, title, rows) {
 }
 
 function openLadder(pair) {
+  if (!session) return;
+  const { signal } = session;
   const status = dialog.querySelector('p');
   document.querySelector('#pair').textContent = `${pair} ladder`;
   depth.replaceChildren();
@@ -93,16 +100,16 @@ function openLadder(pair) {
   let closed = false;
   dialog.onclose = () => { closed = true; };
   async function refresh() {
-    if (closed) return;
+    if (closed || signal.aborted) return;
     try {
       const book = await get(`/api/book/${pair.replace('/', '')}`);
-      if (closed) return;
+      if (closed || signal.aborted) return;
       status.textContent = book.staleProviders.map(id => `${providers.get(id)?.name ?? id}: stale`).join(', ');
       depth.replaceChildren(levels(pair, 'Bids', book.bids), levels(pair, 'Asks', book.asks));
     } catch {
-      if (!closed) status.textContent = 'Prices unavailable. Retrying.';
+      if (!closed && !signal.aborted) status.textContent = 'Prices unavailable. Retrying.';
     }
-    if (!closed) setTimeout(refresh, 1000);
+    if (!closed && !signal.aborted) setTimeout(refresh, 1000);
   }
   refresh();
 }
@@ -120,35 +127,76 @@ function showProviders(books) {
 }
 
 function connect(pairs) {
-  const stream = new EventSource(`/api/stream/book?pairs=${pairs}`);
-  stream.addEventListener('book', event => {
+  const source = new EventSource(`/api/stream/book?pairs=${pairs}`);
+  stream = source;
+  function retry() {
+    if (stream !== source) return;
+    source.close();
+    clearTimeout(watchdog);
+    feed.textContent = 'Reconnecting';
+    watchdog = setTimeout(() => connect(pairs), 2000);
+  }
+  function alive() {
+    if (stream !== source) return;
+    clearTimeout(watchdog);
+    watchdog = setTimeout(retry, 35000);
+  }
+  alive();
+  source.addEventListener('heartbeat', alive);
+  source.addEventListener('book', event => {
+    if (stream !== source) return;
     update(JSON.parse(event.data));
+    alive();
     feed.textContent = 'Live';
   });
-  stream.addEventListener('reconnect', () => {
-    stream.close();
-    connect(pairs);
-  });
-  stream.onerror = () => {
-    feed.textContent = 'Reconnecting';
-    if (stream.readyState === EventSource.CLOSED) setTimeout(() => connect(pairs), 2000);
-  };
+  source.addEventListener('reconnect', retry);
+  source.onerror = retry;
 }
 
-async function snapshot() {
+async function snapshot(signal) {
+  if (signal.aborted) return;
   try {
     const [books, firms] = await Promise.all([get('/api/book'), providers.size ? [] : get('/api/providers')]);
+    if (signal.aborted) return;
     for (const firm of firms) providers.set(firm.id, firm);
-    if (!tiles.size) {
+    if (!stream) {
       books.forEach(update);
       connect(books.map(book => book.pair.replace('/', '')).join(','));
     }
     showProviders(books);
   } catch {
-    if (!tiles.size) feed.textContent = 'Prices unavailable. Retrying.';
+    if (signal.aborted) return;
+    if (!stream) feed.textContent = 'Prices unavailable. Retrying.';
     legend.replaceChildren(element('li', 'Provider status unavailable. Retrying.'));
   }
-  setTimeout(snapshot, 1000);
+  setTimeout(() => snapshot(signal), 1000);
 }
 
-snapshot();
+function pause() {
+  clearTimeout(idleTimer);
+  clearTimeout(watchdog);
+  stream?.close();
+  stream = null;
+  session?.abort();
+  session = null;
+  if (dialog.open) dialog.close();
+  feed.textContent = 'Paused';
+}
+
+function activity() {
+  if (document.hidden) return;
+  clearTimeout(idleTimer);
+  idleTimer = setTimeout(pause, 15 * 60 * 1000);
+  if (session) return;
+  session = new AbortController();
+  feed.textContent = 'Connecting';
+  snapshot(session.signal);
+}
+
+for (const event of ['pointerdown', 'pointermove', 'keydown', 'wheel']) {
+  document.addEventListener(event, activity, { passive: true });
+}
+document.addEventListener('visibilitychange', () => document.hidden ? pause() : activity());
+window.addEventListener('pagehide', pause);
+window.addEventListener('pageshow', activity);
+activity();
