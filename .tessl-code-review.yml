@@ -1,0 +1,26 @@
+schemaVersion: 1
+reviewMode: standard
+requestChangesAt: major
+effort: adaptive
+
+# Vendored Tessl plugins, the per-agent links tessl install creates for them,
+# and the rules file it generates. They are reviewed in each plugin's own
+# repository before publishing, and findings on them are fixed there, not here.
+# The locally authored skills in .agents/skills/ (fx-aggregation) are still reviewed.
+ignore:
+  - .tessl/plugins/**
+  - .tessl/RULES.md
+  - '**/tessl__*'
+  - '**/tessl__*/**'
+
+lenses:
+  - ref: tessl/code-review@0.5.0#review-markdown
+    globs: ['**/*.md']
+  - ref: tessl/code-review@0.5.0#review-correctness-and-data-integrity
+    globs: ['**', '!**/*.md']
+  - ref: tessl/code-review@0.5.0#review-security-and-privacy
+    globs: ['**', '!**/*.md']
+  - ref: tessl/code-review@0.5.0#review-scale-and-resilience
+    globs: ['**', '!**/*.md']
+  - ref: tessl/code-review@0.5.0#review-maintainability-and-code-quality
+    globs: ['**', '!**/*.md']
