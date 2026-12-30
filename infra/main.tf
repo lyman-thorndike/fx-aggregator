@@ -29,7 +29,7 @@ locals {
 }
 
 module "fx_aggregator" {
-  source = "git::https://github.com/lyman-thorndike/terraform-modules.git//modules/cloud-run-service?ref=cloud-run-service/v0.3.0"
+  source = "git::https://github.com/lyman-thorndike/terraform-modules.git//modules/cloud-run-service?ref=domain-mapping-adoptable"
 
   name                = "fx-aggregator"
   project_id          = var.project_id
