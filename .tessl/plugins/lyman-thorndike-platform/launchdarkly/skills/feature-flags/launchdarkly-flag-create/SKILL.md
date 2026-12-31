@@ -79,6 +79,7 @@ After creation:
 - The flag is created with **targeting OFF** in all environments.
 - The flag serves the `offVariation` to everyone until targeting is turned on.
 - Remind the user they'll need to use the [flag targeting skill](../launchdarkly-flag-targeting/SKILL.md) to toggle it on and optionally set up rollout rules.
+- Off is only the old behaviour when the flag hides something new. For a flag over behaviour that already exists, or a kill switch, today's behaviour is the on side: make it the off variation, or turn targeting on serving it, so nothing changes when the code deploys. Read the flag back in each environment to confirm what it serves.
 
 ### Step 4: Add Flag Evaluation to Code
 

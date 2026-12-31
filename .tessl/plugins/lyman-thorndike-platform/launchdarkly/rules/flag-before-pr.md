@@ -4,8 +4,8 @@ When you've implemented a change and are about to open a pull request for it, de
 
 1. Commit the change, then run the `should-flag-change` skill on the branch against its base. It reads committed work only. Its verdict is the decision, not your own read of the diff.
 2. If the verdict is `suggested` or `reuse-existing`, and `needs_human` isn't set:
-   - Create the flag with `launchdarkly-flag-create`, turned off, or use the existing flag it names.
-   - Put the new behaviour behind the repository's own flag interface, with the flag's default giving the behaviour from before the change.
+   - Create the flag with `launchdarkly-flag-create`, or use the existing flag it names, so that it serves the behaviour from before the change in every environment. That isn't always "off": see the rule on a new flag serving the old behaviour.
+   - Put the change behind the repository's own flag interface, with the code's fallback also giving the old behaviour.
    - Add a test with the flag on (new behaviour) and one with it off (old behaviour), run them, and commit to the same branch.
    - Say in the pull request which flag guards which change.
 3. Don't start a release (`flag-release`). Rolling a flag out needs release plans and a person's decision for each environment.

@@ -20,7 +20,9 @@ Skills keep their upstream `skills/<category>/<skill>/` layout so the relative l
 
 `rules/flag-before-pr.md` tells the run that implements a change to decide whether it ships behind a flag before opening the pull request. The run uses `should-flag-change`, then `launchdarkly-flag-create` and the repository's own flag interface, with paired flag-on and flag-off tests. It never starts a release, and it leaves the change unflagged, saying why, when a person has to decide or the repository has nothing to put the change behind. The flag-check Loop still reviews the pull request independently.
 
-The rule applies in every repository that installs the plugin, and it lives here rather than in a repository's `AGENTS.md` on purpose: a comparison of runs with and without the plugin then measures flagging as part of what the plugin brings.
+`rules/flag-serves-old-behaviour.md` applies to any run that creates a flag or puts a change behind one, including runs answering review comments. A new flag must serve the behaviour from before the change in every environment until a person rolls it out. That's targeting off for new behaviour, but the on side for a flag over behaviour that already exists, or for a kill switch. The run reads the flag back in each environment to confirm it before calling the flag done.
+
+Both rules apply in every repository that installs the plugin, and they live here rather than in a repository's `AGENTS.md` on purpose: a comparison of runs with and without the plugin then measures flagging as part of what the plugin brings.
 
 ## Verifiers
 

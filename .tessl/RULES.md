@@ -29,3 +29,7 @@ This file is updated when running `tessl install`. If a linked file is missing, 
 ## lyman-thorndike-platform/launchdarkly — flag-before-pr
 
 @plugins/lyman-thorndike-platform/launchdarkly/rules/flag-before-pr.md [flag-before-pr](plugins/lyman-thorndike-platform/launchdarkly/rules/flag-before-pr.md)
+
+## lyman-thorndike-platform/launchdarkly — flag-serves-old-behaviour
+
+@plugins/lyman-thorndike-platform/launchdarkly/rules/flag-serves-old-behaviour.md [flag-serves-old-behaviour](plugins/lyman-thorndike-platform/launchdarkly/rules/flag-serves-old-behaviour.md)
