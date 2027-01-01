@@ -16,6 +16,14 @@ Skills keep their upstream `skills/<category>/<skill>/` layout so the relative l
 - Upstream promptfoo evals are not carried over; they don't run under `tessl eval`.
 - Some skills link to upstream skills that the Claude plugin never shipped (`onboarding/sdk-install`, `launchdarkly-guarded-rollout`). Those links were already dangling in the Claude plugin and still are.
 
+## Rules
+
+`rules/flag-before-pr.md` tells the run that implements a change to decide whether it ships behind a flag before opening the pull request. The run uses `should-flag-change`, then `launchdarkly-flag-create` and the repository's own flag interface, with paired flag-on and flag-off tests. It never starts a release, and it leaves the change unflagged, saying why, when a person has to decide or the repository has nothing to put the change behind. The flag-check Loop still reviews the pull request independently.
+
+`rules/flag-serves-old-behaviour.md` applies to any run that creates a flag or puts a change behind one, including runs answering review comments. A new flag must serve the behaviour from before the change in every environment until a person rolls it out. That's targeting off for new behaviour, but the on side for a flag over behaviour that already exists, or for a kill switch. The run reads the flag back in each environment to confirm it before calling the flag done.
+
+Both rules apply in every repository that installs the plugin, and they live here rather than in a repository's `AGENTS.md` on purpose: a comparison of runs with and without the plugin then measures flagging as part of what the plugin brings.
+
 ## Verifiers
 
 Twelve `tessl change verify` checks ship inside the skills they come from, under `skills/<category>/<skill>/verifiers/`. Each one checks a repository that uses LaunchDarkly for something its skill tells an agent to do in code. Skills that work only through the MCP server (targeting, approvals, release plans, autopilot settings, discovery) and the two read-only judgment skills, `should-flag-change` and `should-auto-approve`, have none: they leave nothing in the repository to check.
