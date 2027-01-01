@@ -33,6 +33,11 @@ class BookConfiguration {
 	}
 
 	@Bean
+	SpreadHistory spreadHistory(Books books) {
+		return new SpreadHistory(books.clock(), (pair, at) -> books.snapshot(pair, at).topOfBook());
+	}
+
+	@Bean
 	Scorecards scorecards(Books books, Clock clock) {
 		return new Scorecards(books.registry().all().stream().map(LiquidityProvider::id).toList(), clock, books::snapshot);
 	}
