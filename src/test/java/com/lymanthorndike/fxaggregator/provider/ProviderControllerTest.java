@@ -1,6 +1,8 @@
 package com.lymanthorndike.fxaggregator.provider;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -14,6 +16,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.context.WebApplicationContext;
+
+import com.lymanthorndike.fxaggregator.flags.FeatureFlags;
 
 @SpringBootTest
 class ProviderControllerTest {
@@ -45,6 +49,30 @@ class ProviderControllerTest {
 			.getResponse()
 			.getContentAsString();
 		assertLooksReal(body);
+	}
+
+	@Test
+	void providerTypesCanBeHiddenAndRestoredBetweenRequests() throws Exception {
+		var flags = mock(FeatureFlags.class);
+		when(flags.enabled("book-show-provider-types", true, FeatureFlags.SERVICE)).thenReturn(false, true);
+		var controller = new ProviderController(context.getBean(ProviderRegistry.class), flags);
+		var api = MockMvcBuilders.standaloneSetup(controller).build();
+		api.perform(get("/api/providers"))
+			.andExpect(jsonPath("$.length()").value(5))
+			.andExpect(jsonPath("$[*].type").isEmpty())
+			.andExpect(jsonPath("$[0].execution").value("FIRM"));
+		api.perform(get("/api/providers"))
+			.andExpect(jsonPath("$[0].type").value("BANK"));
+	}
+
+	@Test
+	void offlineStatusExposesOnlyAvailabilityAndUpdateTime() throws Exception {
+		mvc.perform(get("/api/flags/status"))
+			.andExpect(status().isOk())
+			.andExpect(jsonPath("$.length()").value(3))
+			.andExpect(jsonPath("$.source").value("defaults"))
+			.andExpect(jsonPath("$.initialised").value(false))
+			.andExpect(jsonPath("$.lastUpdate").hasJsonPath());
 	}
 
 	@Test

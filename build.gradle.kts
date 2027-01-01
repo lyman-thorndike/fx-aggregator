@@ -20,6 +20,7 @@ repositories {
 }
 
 dependencies {
+	implementation("com.launchdarkly:launchdarkly-java-server-sdk:7.20.0")
 	implementation("org.springframework.boot:spring-boot-starter-actuator")
 	implementation("org.springframework.boot:spring-boot-starter-webmvc")
 	testImplementation("org.springframework.boot:spring-boot-starter-actuator-test")
@@ -28,5 +29,6 @@ dependencies {
 }
 
 tasks.withType<Test> {
+	systemProperty("flags.offline", "true")
 	useJUnitPlatform()
 }
