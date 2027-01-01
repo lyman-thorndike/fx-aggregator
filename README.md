@@ -122,6 +122,17 @@ flowchart LR
    publishes a signed image and deploys it to Cloud Run, through Keycard, with no
    long-lived Google key anywhere.
 
+## Order clients
+
+`GET /api/clients` lists the fictional clients configured in `application.properties`.
+`GET /api/clients/{id}` returns one client or 404. Select a client in the book header
+before placing an order. The browser remembers the ID across reloads.
+
+`POST /api/orders` now requires `clientId` instead of a free-text `client`, for example
+`{"pair":"EUR/USD","side":"BUY","amount":1000000,"clientId":"FXA-CLI-000001"}`.
+Missing or unknown IDs return 400 with a `detail` message. The order response and
+`GET /api/orders/{id}` include the selected `client` with its ID, name, type and tier.
+
 ## Limit orders
 
 For a market order, omit both `limitPrice` and `timeInForce`. `POST /api/orders`
@@ -129,7 +140,7 @@ returns HTTP 400 if you supply `timeInForce` without a limit price. With a limit
 `timeInForce` is `IOC` (the default) or `FOK`. For example:
 
 ```json
-{"pair":"EUR/USD","side":"BUY","amount":5000000,"limitPrice":1.08530,"timeInForce":"FOK"}
+{"pair":"EUR/USD","side":"BUY","amount":5000000,"clientId":"FXA-CLI-000001","limitPrice":1.08530,"timeInForce":"FOK"}
 ```
 
 Buys take asks at or below the limit. Sells take bids at or above it. The

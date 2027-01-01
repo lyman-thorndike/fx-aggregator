@@ -27,6 +27,7 @@ class ScorecardControllerTest {
 		mvc.perform(post("/api/orders/batch").contentType(MediaType.APPLICATION_JSON).content("{\"count\":8}"))
 				.andExpect(status().isCreated()).andExpect(jsonPath("$.count").value(8));
 		mvc.perform(get("/api/orders")).andExpect(jsonPath("$.length()").value(8))
+				.andExpect(jsonPath("$[*].client.id", org.hamcrest.Matchers.hasSize(8)))
 				.andExpect(jsonPath("$[0].attempts[0].decidedAt").isString());
 		mvc.perform(get("/api/scorecards")).andExpect(jsonPath("$.length()").value(5));
 		mvc.perform(get("/api/scorecards/meridian")).andExpect(status().isOk())

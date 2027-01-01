@@ -10,6 +10,7 @@ import java.util.function.Supplier;
 
 import com.lymanthorndike.fxaggregator.book.AggregatedBook;
 import com.lymanthorndike.fxaggregator.book.BookLevel;
+import com.lymanthorndike.fxaggregator.client.Client;
 import com.lymanthorndike.fxaggregator.provider.LiquidityKind;
 import com.lymanthorndike.fxaggregator.routing.Order.Attempt;
 import com.lymanthorndike.fxaggregator.routing.Order.Reason;
@@ -28,12 +29,12 @@ record OrderRouter(RoutingStrategy strategy, Execution execution) {
 
 	record Decision(long holdMillis, boolean accepted, Instant decidedAt) {}
 
-	Order route(String id, Supplier<AggregatedBook> snapshots, Side side, BigDecimal amount, String client) throws InterruptedException {
+	Order route(String id, Supplier<AggregatedBook> snapshots, Side side, BigDecimal amount, Client client) throws InterruptedException {
 		return route(id, snapshots.get(), snapshots, side, amount, client, null, null);
 	}
 
 	Order route(String id, AggregatedBook book, Supplier<AggregatedBook> snapshots, Side side, BigDecimal amount,
-			String client, BigDecimal limitPrice, TimeInForce timeInForce) throws InterruptedException {
+			Client client, BigDecimal limitPrice, TimeInForce timeInForce) throws InterruptedException {
 		var current = book;
 		var remaining = new HashMap<QuoteKey, BigDecimal>();
 		var attempts = new ArrayList<Attempt>();

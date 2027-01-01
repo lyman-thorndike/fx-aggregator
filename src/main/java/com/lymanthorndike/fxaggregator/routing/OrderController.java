@@ -15,6 +15,8 @@ import java.util.concurrent.Semaphore;
 
 import org.springframework.aot.hint.annotation.RegisterReflectionForBinding;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ProblemDetail;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -25,6 +27,8 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
 import com.lymanthorndike.fxaggregator.book.Books;
+import com.lymanthorndike.fxaggregator.client.Client;
+import com.lymanthorndike.fxaggregator.client.Clients;
 import com.lymanthorndike.fxaggregator.pair.CurrencyPair;
 import com.lymanthorndike.fxaggregator.provider.ProviderRegistry;
 import com.lymanthorndike.fxaggregator.routing.Order.TimeInForce;
@@ -37,22 +41,35 @@ class OrderController {
 	private final Books books;
 	private final ProviderRegistry providers;
 	private final Clock clock;
+	private final Clients clients;
 	private final Scorecards scorecards;
 	private final Semaphore routeSlots = new Semaphore(8);
 	static final int HISTORY_LIMIT = 100;
 	private final LinkedHashMap<String, Order> orders = new LinkedHashMap<>();
 
-	OrderController(Books books, ProviderRegistry providers, Clock clock, Scorecards scorecards) {
+	OrderController(Books books, ProviderRegistry providers, Clock clock, Clients clients, Scorecards scorecards) {
 		this.books = books;
 		this.providers = providers;
 		this.clock = clock;
+		this.clients = clients;
 		this.scorecards = scorecards;
 	}
 
-	record Ticket(String pair, String side, BigDecimal amount, String client, BigDecimal limitPrice, String timeInForce) {
-		Ticket(String pair, String side, BigDecimal amount, String client) {
-			this(pair, side, amount, client, null, null);
+	record Ticket(String pair, String side, BigDecimal amount, String clientId, BigDecimal limitPrice, String timeInForce) {
+		Ticket(String pair, String side, BigDecimal amount, String clientId) {
+			this(pair, side, amount, clientId, null, null);
 		}
+	}
+
+	private static class InvalidClient extends RuntimeException {
+		InvalidClient(String message) {
+			super(message);
+		}
+	}
+
+	@ExceptionHandler(InvalidClient.class)
+	ProblemDetail invalidClient(InvalidClient error) {
+		return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, error.getMessage());
 	}
 
 	record Batch(int count) {}
@@ -70,8 +87,9 @@ class OrderController {
 			for (int index = 0; index < batch.count(); index++) {
 				var pair = pairs[random.nextInt(pairs.length)];
 				var amount = BigDecimal.valueOf(random.nextInt(1, 13) * 100_000L);
-				var ticket = new Ticket(pair.symbol(), random.nextBoolean() ? "BUY" : "SELL", amount, null);
-				tasks.add(() -> execute(ticket, pair));
+				var client = clients.all().get(index % clients.all().size());
+				var ticket = new Ticket(pair.symbol(), random.nextBoolean() ? "BUY" : "SELL", amount, client.id());
+				tasks.add(() -> execute(ticket, pair, client));
 			}
 			for (var result : pool.invokeAll(tasks)) result.get();
 			return batch;
@@ -88,21 +106,25 @@ class OrderController {
 				|| ticket.amount() == null || ticket.amount().signum() <= 0
 				|| ticket.amount().precision() - (long) ticket.amount().scale() > 15
 				|| ticket.amount().stripTrailingZeros().scale() > 2
-				|| ticket.limitPrice() == null && ticket.timeInForce() != null
-				|| ticket.client() != null && ticket.client().length() > 100) {
+				|| ticket.limitPrice() == null && ticket.timeInForce() != null) {
 			throw new ResponseStatusException(HttpStatus.BAD_REQUEST);
 		}
+		if (ticket.clientId() == null || ticket.clientId().isBlank()) {
+			throw new InvalidClient("Client ID is required.");
+		}
+		var client = clients.byId(ticket.clientId()).orElseThrow(() ->
+				new InvalidClient("Unknown client ID: " + ticket.clientId()));
 		if (!routeSlots.tryAcquire()) {
 			throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE);
 		}
 		try {
-			return execute(ticket, pair);
+			return execute(ticket, pair, client);
 		} finally {
 			routeSlots.release();
 		}
 	}
 
-	private Order execute(Ticket ticket, CurrencyPair pair) throws InterruptedException {
+	private Order execute(Ticket ticket, CurrencyPair pair, Client client) throws InterruptedException {
 		var direction = Side.valueOf(ticket.side().toUpperCase(Locale.ROOT));
 		var book = books.snapshot(pair);
 		var limit = ticket.limitPrice();
@@ -130,7 +152,7 @@ class OrderController {
 			return new OrderRouter.Decision(hold.toMillis(), provider.accepts(pair, side, start), clock.instant());
 		});
 		var order = router.route(id, book, () -> books.snapshot(pair), direction,
-				ticket.amount().setScale(2), ticket.client(), limit, policy);
+				ticket.amount().setScale(2), client, limit, policy);
 		scorecards.record(order);
 		remember(order);
 		return order;

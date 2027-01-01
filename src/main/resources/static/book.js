@@ -6,6 +6,9 @@ const dialog = document.querySelector('dialog');
 const depth = document.querySelector('#depth');
 const tiles = new Map();
 const providers = new Map();
+const picker = document.querySelector('#client');
+const submit = document.querySelector('#ticket button');
+let submitting = false;
 let session;
 let idleTimer;
 let stream;
@@ -93,7 +96,7 @@ function showOrder(result, order) {
   const { pair, id, status, filledAmount, vwap, attempts } = order;
   const average = vwap == null ? 'No fills' : `VWAP ${price(pair, vwap)}`;
   const filled = filledAmount.toLocaleString('en-US');
-  const summary = `${id} · ${order.side.toLowerCase()} ${pair} · ${status.toLowerCase().replaceAll('_', ' ')} · ${filled} ${pair.slice(0, 3)} · ${average}`;
+  const summary = `${id} · ${order.client.name} · ${order.side.toLowerCase()} ${pair} · ${status.toLowerCase().replaceAll('_', ' ')} · ${filled} ${pair.slice(0, 3)} · ${average}`;
   result.replaceChildren(element('strong', summary));
   if (order.limitPrice != null) {
     result.append(element('p', `${order.timeInForce} · Limit ${price(pair, order.limitPrice)}`));
@@ -127,11 +130,45 @@ function showOrder(result, order) {
   result.append(table);
 }
 
+function updateClient() {
+  const option = picker.selectedOptions[0];
+  const tier = picker.value ? `Tier ${option.dataset.tier}` : '';
+  document.querySelector('#tier').textContent = tier;
+  document.querySelector('#ticket-client').textContent = picker.value
+    ? `${option.text} · ${tier}` : 'Select a client in the book header.';
+  submit.disabled = submitting || !picker.value;
+}
+
+picker.onchange = () => {
+  updateClient();
+  try { localStorage.setItem('fx-client-id', picker.value); } catch {}
+};
+
+async function loadClients(signal) {
+  if (!picker.disabled || signal.aborted) return;
+  try {
+    const clients = await get('/api/clients');
+    if (signal.aborted) return;
+    for (const client of clients) {
+      const option = new Option(client.name, client.id);
+      option.dataset.tier = client.tier;
+      picker.add(option);
+    }
+    picker.disabled = false;
+    try { picker.value = localStorage.getItem('fx-client-id') || ''; } catch {}
+    if (!picker.value) picker.selectedIndex = 0;
+    updateClient();
+  } catch {
+    if (!signal.aborted) setTimeout(() => loadClients(signal), 5000);
+  }
+}
+
 function prepareTicket(pair) {
   const ticket = document.querySelector('#ticket');
   const result = document.querySelector('#result');
   document.querySelector('#amount-label').textContent = `Amount (${pair.slice(0, 3)})`;
   ticket.reset();
+  updateClient();
   const { limitPrice, timeInForce } = ticket.elements;
   limitPrice.min = limitPrice.step = pair.endsWith('JPY') ? '0.001' : '0.00001';
   timeInForce.disabled = true;
@@ -140,14 +177,14 @@ function prepareTicket(pair) {
     event.preventDefault();
     const fields = Object.fromEntries(new FormData(ticket));
     if (!fields.limitPrice) delete fields.limitPrice;
-    const submit = ticket.querySelector('button');
-    if (submit.disabled) return;
+    if (submitting || !picker.value) return;
+    submitting = true;
     submit.disabled = true;
     result.textContent = `Submitting order for ${pair}`;
     try {
       const response = await fetch('/api/orders', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ pair, ...fields, client: fields.client.trim() || null })
+        body: JSON.stringify({ pair, ...fields, clientId: picker.value })
       });
       if (response.status === 400) {
         result.textContent = 'Check the order details.';
@@ -158,7 +195,8 @@ function prepareTicket(pair) {
     } catch {
       result.textContent = 'Order status unavailable. Check the order before submitting again.';
     } finally {
-      submit.disabled = false;
+      submitting = false;
+      updateClient();
     }
   };
 }
@@ -310,6 +348,7 @@ function activity() {
   idleTimer = setTimeout(pause, 15 * 60 * 1000);
   if (session) return;
   session = new AbortController();
+  loadClients(session.signal);
   feed.textContent = 'Connecting';
   snapshot(session.signal);
   refreshScores(session.signal);

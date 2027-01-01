@@ -18,6 +18,8 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import com.lymanthorndike.fxaggregator.book.BookBuilder;
 import com.lymanthorndike.fxaggregator.book.BookSource;
 import com.lymanthorndike.fxaggregator.book.Books;
+import com.lymanthorndike.fxaggregator.client.Client;
+import com.lymanthorndike.fxaggregator.client.Clients;
 import com.lymanthorndike.fxaggregator.mock.MockProviders;
 import com.lymanthorndike.fxaggregator.pair.CurrencyPair;
 import com.lymanthorndike.fxaggregator.provider.Ladder;
@@ -120,8 +122,9 @@ class LimitOrderTest {
 	void rejectsBeyondOneHundredPipsButAllowsTheBoundary() throws Exception {
 		var providers = new ProviderRegistry(MockProviders.create(CLOCK));
 		var books = new Books(providers, CLOCK);
+		var clients = new Clients(List.of(new Client("FXA-CLI-000001", "Corvane Partners", "hedge fund", 1)));
 		var scores = new Scorecards(providers.all().stream().map(provider -> provider.id()).toList(), CLOCK, books::snapshot);
-		var mvc = MockMvcBuilders.standaloneSetup(new OrderController(books, providers, CLOCK, scores)).build();
+		var mvc = MockMvcBuilders.standaloneSetup(new OrderController(books, providers, CLOCK, clients, scores)).build();
 		for (var pair : List.of(PAIR, CurrencyPair.EUR_USD)) {
 			var top = books.snapshot(pair).topOfBook();
 			for (var side : Side.values()) {
@@ -129,7 +132,7 @@ class LimitOrderTest {
 				var tick = BigDecimal.valueOf(side == Side.BUY ? -1 : 1, pair.scale());
 				var boundary = best.add(tick.movePointRight(3));
 				var ticket = """
-						{"pair":"%s","side":"%s","amount":1,"limitPrice":%%s,"timeInForce":"FOK"}
+						{"pair":"%s","side":"%s","amount":1,"clientId":"FXA-CLI-000001","limitPrice":%%s,"timeInForce":"FOK"}
 						""".formatted(pair.symbol(), side);
 				mvc.perform(post("/api/orders").contentType(MediaType.APPLICATION_JSON)
 						.content(ticket.formatted(boundary.add(tick)))).andExpect(status().isBadRequest());
